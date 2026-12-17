@@ -68,6 +68,7 @@ export const workflowThrowsRule: Rule<Id> = {
   id: "workflow-throws",
   ruleIds: RULE_IDS,
   check(context: RuleContext): readonly Finding<Id>[] {
+    if (context.level === null) return []
     const advice = adviceFor(context.level)
     return context.snapshot.layerFiles.workflow.flatMap((filePath) => {
       const sourceFile = loadSourceFile(context.morphProject, filePath)

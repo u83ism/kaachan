@@ -37,6 +37,7 @@ import { portsAdaptersRule } from "./implementations/ports-adapters.js"
 import { cqrsSidesRule } from "./implementations/cqrs-sides.js"
 import { domainMergeHintsRule } from "./implementations/domain-merge-hints.js"
 import { layerFileNamesRule } from "./implementations/layer-file-names.js"
+import { structureSizeRule } from "./implementations/structure-size.js"
 
 export const BUILT_IN_RULES: readonly Rule[] = [
   fatWorkflowRule,
@@ -75,6 +76,7 @@ export const BUILT_IN_RULES: readonly Rule[] = [
   cqrsSidesRule,
   domainMergeHintsRule,
   layerFileNamesRule,
+  structureSizeRule,
 ]
 
 export const registerRule = (rules: readonly Rule[], rule: Rule): readonly Rule[] => [
@@ -82,8 +84,8 @@ export const registerRule = (rules: readonly Rule[], rule: Rule): readonly Rule[
   rule,
 ]
 
-/** Rule modules with at least one catalog rule active at the level */
+/** Rule modules with at least one catalog rule active at the level (null: no level detected, domain axis rules only) */
 export const getRulesForLevel = (
   rules: readonly Rule[],
-  level: ArchitectureLevel,
+  level: ArchitectureLevel | null,
 ): readonly Rule[] => rules.filter((r) => r.ruleIds.some((id) => severityAt(id, level) !== undefined))

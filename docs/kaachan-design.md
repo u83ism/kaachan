@@ -50,6 +50,25 @@ Kaachan detects "what is happening". The rules file tells AI "what should be don
 
 ---
 
+## Domain Axis Checks (level-independent)
+
+Kaachan's checks fall on two axes (「ドメイン整理 設計方針」 in the theory repository). Layer axis rules assume the Slime Architecture layer files and follow the level. Domain axis rules (`axis: "domain"` in `RULE_CATALOG`) assume nothing but TypeScript, have one severity from Lv1, and run even when no level is detected, so Kaachan is useful to a project without the layers.
+
+| Rule | Default | Severity |
+|---|---|---|
+| `file-size-hint` | file over 200 lines | Hint (files being changed only) |
+| `file-too-large` | file over 300 lines | Error |
+| `folder-size-hint` | folder over 10 source files, tests excluded | Hint (folders being changed only) |
+| `folder-too-many-files` | folder over 15 source files, tests excluded | Error |
+
+- The limit is an Error on purpose: in emoji-rogue, a guideline in prose and Hints were ignored, and only a check that stopped the work got the AI to report and propose a split
+- The guideline Hints are shown only for the files being changed (and the folders directly holding them): shown for every file, they became 40+ lines nobody read
+- The Fat rules are the layer-file specialization of these checks: layer files with their own size check are left out while a level is detected, so no file gets two size findings and the promotion steps (Warning while one file, Error after the folder promotion) are kept
+- The thresholds can be changed in `kaachan.config.json`
+- A file or folder may stay over the limit only with a human-approved reason: `// kaachan-allow file-too-large: <reason>` in the file's leading comments, or the folder in `kaachan-exceptions.json`. The AI never writes the reason; it proposes a split and keeping it as is. An empty reason allows nothing. This is per violation, unlike `--disable-rule`
+
+---
+
 ## Fat Parse Problem
 
 The same structural risk as Fat Logic exists in `parse.ts`. As the number of domains grows past Lv6, parse functions for `createUser`, `updateUser`, `listUsers`, `placeOrder`, etc. all pile up in a single file.
@@ -231,6 +250,8 @@ The rules templates live in the shared package (`rules/_content/lv1.md` … `lv1
 **Kaachan's Hint threshold and the rules file threshold must be kept at the same value**. This ensures a consistent message: "Kaachan issues a warning → AI continues to suggest" — the user always receives a coherent signal.
 
 The shared templates state the thresholds as fixed numbers (~300 lines / ~10 functions, ~500 lines), which are Kaachan's defaults. The CLI has no option to change the thresholds, so the two cannot drift; making the thresholds configurable would require rendering them into the templates.
+
+The domain axis thresholds (`kaachan.config.json`) are the exception: the templates state them as defaults ("default" in the catalog summaries), so a project that changes them should say so in its own rules.
 
 ### Target Tools
 

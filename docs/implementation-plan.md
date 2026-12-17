@@ -707,7 +707,7 @@ Second inventory taken 2026-11-02 (`sync-docs` up to `4216d45`, 10 more commits)
 - `6bb8ec8` — Lv10 `query/` holds one query per file (`userList.ts`, `userDetail.ts`) instead of `query/workflow.ts`
 - The catalog now has 79 rules
 
-Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass.
+Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass. After Phase 40 (2026-12-17): 84 catalog rules, all 377 tests pass.
 
 The sibling checkout's `dist/` is gitignored, so it must be rebuilt (`npm run build` in `slime-architecture-rules`) whenever the source changes. Rebuilt on 2026-11-02 at `4216d45` (79 rules, `TableOwnership` exported). Rebuilt again on 2026-11-03 at `384499b` (78 rules, Lv9 without `infrastructure/`), and on 2026-11-05 at `f4ce1fc` (80 rules, `RECOGNIZED_FILES` / `LAYER_FILE_TYPO_DISTANCE` exported).
 
@@ -903,11 +903,31 @@ Follows the theory repository's `f4ce1fc` (2026-11-04), which added `RECOGNIZED_
 - The edit distance lives in `src/analysis/edit-distance.ts`
 - Fixtures: `layer-file-names-lv2/`, `layer-file-names-lv3/`, `layer-file-names-lv6/`
 
+### Phase 40 — Domain axis checks (file and folder size, level-independent) ✅
+
+Follows the theory repository's `b7a4a72` (2026-12-17, shared package 0.3.0), which split `RuleDefinition` into the layer axis and the domain axis (`axis: "domain"`, one severity from Lv1) and added `getLevelIndependentSeverity`. The design is in 「ドメイン整理 設計方針」 and the section "ドメインの軸の検査" of 「Kaachan設計仕様」.
+
+| Rule | Module | Detection |
+|---|---|---|
+| `file-size-hint` | `structure-size` | A source file over `fileHintLines` (default 200). Reported only for files being changed (see below) |
+| `file-too-large` | `structure-size` | A source file over `fileMaxLines` (default 300) |
+| `folder-size-hint` | `structure-size` | A folder with more than `folderHintFiles` (default 10) source files directly in it. Reported only for folders that directly hold a file being changed |
+| `folder-too-many-files` | `structure-size` | A folder with more than `folderMaxFiles` (default 15) source files |
+
+- **Without a level**: `analyze` no longer skips the rules when no level is detected. `RuleContext.level` is `ArchitectureLevel | null`; `severityAt` uses `getLevelIndependentSeverity` for null, so only domain axis modules run. `workflow-throws` (the only module reading the level) returns nothing for null
+- **Scope**: `.ts` / `.tsx` files under the source root, `*.d.ts` and test files (`*.test.ts(x)`, `*.spec.ts(x)`) left out; `node_modules`, `dist` and dot folders are skipped. Lines are counted as `text.split("\n").length` (the same count as `getEndLineNumber` of the Fat rules). The scan is in `src/analysis/source-folders.ts`; `snapshot.sourceFiles` (`.ts` only, from the project root) is unchanged
+- **Layer files**: while a level is detected, `layerFiles.workflow` / `parse` / `logic` and `app/route.ts` are left out of the file checks (they follow the Fat rules and `app-route-size`). Without a level they are checked like any file
+- **Thresholds**: `KaachanConfig.domainThresholds` (defaults `DEFAULT_DOMAIN_THRESHOLDS`). The CLI reads `kaachan.config.json` (`{ "thresholds": { ... } }`, `src/core/kaachan-config.ts`); unknown keys, non-positive values and a guideline above its limit are errors (exit 1)
+- **Reasoned exceptions** (decided 2026-12-17): a file is allowed by `kaachan-allow file-too-large: <reason>` in its leading comments (`src/analysis/allow-comment.ts`), which also silences the guideline hint. A folder is allowed by `kaachan-exceptions.json` (`{ "folders": { "src/game": "<reason>" } }`, `src/core/structure-exceptions.ts`), read by `analyze` into `RuleContext.structureExceptions`; an invalid file fails the analysis. An empty reason allows nothing and the finding says so in `details`. A `"//"` key is allowed in both JSON files as a note
+- **Changed files only** (decided 2026-12-17): `KaachanConfig.changedFiles` limits the two hints. The CLI fills it from `git diff --name-only --relative HEAD` and `git ls-files --others --exclude-standard` (`src/cli/changed-files.ts`); outside a git work tree it stays undefined and the hints are shown everywhere. `--all-hints` skips git
+- **Checked against emoji-rogue** (`scripts/check-structure.ts`, thresholds 150/200 and 10/15 set in `kaachan.config.json`, its exceptions converted to the new formats): the same 59 hints with all hints shown, the same 64 findings (4 files and 1 folder over the limit) with the exceptions removed, and the same 5 hints with changed files in a git work tree. Its audit drift hint (lines changed since the last structure audit) is not part of Phase 40: the theory moved the audit trigger to "before a release"
+- Not done: the growth of an allowed file after it was allowed (「ドメイン整理 設計方針」 7, unverified there)
+
 ---
 
 ## Rule Activation Summary
 
-Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (80 since Phase 39) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
+Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (84 since Phase 40) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
 
 ---
 

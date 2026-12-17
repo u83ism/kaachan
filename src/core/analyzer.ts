@@ -10,6 +10,7 @@ import type { Result } from "../types/index.js"
 import { scanProject } from "./scanner.js"
 import { createMorphProject } from "./project.js"
 import { readSlimeConfig } from "./slime-config.js"
+import { readStructureExceptions } from "./structure-exceptions.js"
 
 const pad2 = (n: number): string => String(n).padStart(2, "0")
 
@@ -23,7 +24,7 @@ const runActiveRules = async (
   config: KaachanConfig,
   rules: readonly Rule[],
   snapshot: ProjectSnapshot,
-  level: ArchitectureLevel,
+  level: ArchitectureLevel | null,
 ): Promise<Result<readonly Diagnostic[]>> => {
   const activeRules = getRulesForLevel(rules, level).filter(
     (r) => !config.disabledRules.includes(r.id),
@@ -33,12 +34,15 @@ const runActiveRules = async (
   const morphProject = createMorphProject(config.rootDir)
   const slimeConfig = readSlimeConfig(config.rootDir, morphProject)
   if (!slimeConfig.ok) return slimeConfig
+  const structureExceptions = readStructureExceptions(config.rootDir)
+  if (!structureExceptions.ok) return structureExceptions
 
   const context: RuleContext = {
     rootDir: config.rootDir,
     level,
     snapshot,
     slimeConfig: slimeConfig.value,
+    structureExceptions: structureExceptions.value,
     config,
     morphProject,
     today: config.today ?? currentDate(),
@@ -56,10 +60,8 @@ export const analyze = async (
   const snapshot = scanResult.value
   const levelResult = detectLevel(snapshot)
 
-  const diagnostics: Result<readonly Diagnostic[]> =
-    levelResult.level === null
-      ? { ok: true, value: [] }
-      : await runActiveRules(config, rules, snapshot, levelResult.level)
+  // Without a level, only the domain axis rules run (getRulesForLevel with null)
+  const diagnostics = await runActiveRules(config, rules, snapshot, levelResult.level)
   if (!diagnostics.ok) return diagnostics
 
   return {

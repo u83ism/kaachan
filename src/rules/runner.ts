@@ -1,15 +1,22 @@
-import { getRuleDefinition, getRuleSeverity } from "@u83ism/architecture-rules"
+import { getLevelIndependentSeverity, getRuleDefinition, getRuleSeverity } from "@u83ism/architecture-rules"
 import type { ArchitectureLevel } from "../level/types.js"
 import type { Diagnostic, Finding } from "../types/diagnostic.js"
 import type { Rule, RuleContext } from "../types/rule.js"
 
-/** Severity of a catalog rule at the level, or undefined when the rule is unknown or inactive */
-export const severityAt = (ruleId: string, level: ArchitectureLevel): Diagnostic["severity"] | undefined => {
+/**
+ * Severity of a catalog rule at the level, or undefined when the rule is unknown or inactive.
+ * With no level detected (null), only domain axis rules have a severity
+ */
+export const severityAt = (
+  ruleId: string,
+  level: ArchitectureLevel | null,
+): Diagnostic["severity"] | undefined => {
   const rule = getRuleDefinition(ruleId)
-  return rule === undefined ? undefined : getRuleSeverity(rule, level)
+  if (rule === undefined) return undefined
+  return level === null ? getLevelIndependentSeverity(rule) : getRuleSeverity(rule, level)
 }
 
-const toDiagnostic = (finding: Finding, level: ArchitectureLevel): readonly Diagnostic[] => {
+const toDiagnostic = (finding: Finding, level: ArchitectureLevel | null): readonly Diagnostic[] => {
   const severity = severityAt(finding.ruleId, level)
   return severity === undefined ? [] : [{ ...finding, severity }]
 }

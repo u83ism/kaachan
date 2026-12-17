@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { resolve, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -189,5 +189,70 @@ describe("CLI — error handling", () => {
     expect(exitCode).toBe(0)
     expect(stdout).toContain("kaachan")
     expect(stdout).toContain("--level")
+  })
+})
+
+describe("CLI — domain axis checks", () => {
+  const lines = (n: number): string => Array.from({ length: n }, (_, i) => `export const v${i} = ${i}`).join("\n")
+
+  const withProject = (files: Readonly<Record<string, string>>, body: (dir: string) => void): void => {
+    const dir = mkdtempSync(join(tmpdir(), "kaachan-domain-"))
+    try {
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, path)), { recursive: true })
+        writeFileSync(join(dir, path), content, "utf8")
+      }
+      body(dir)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+
+  it("checks a project without a level and exits 1 on the limit", () => {
+    withProject({ "src/big.ts": lines(301) }, (dir) => {
+      const { stdout, exitCode } = runCli([dir])
+      expect(exitCode).toBe(1)
+      expect(stdout).toContain("No Slime Architecture level detected")
+      expect(stdout).toContain("[file-too-large] File has 301 lines (limit 300)")
+    })
+  })
+
+  it("reads the thresholds from kaachan.config.json", () => {
+    const config = JSON.stringify({ thresholds: { fileHintLines: 150, fileMaxLines: 200 } })
+    withProject({ "src/a.ts": lines(201), "kaachan.config.json": config }, (dir) => {
+      const { stdout, exitCode } = runCli([dir])
+      expect(exitCode).toBe(1)
+      expect(stdout).toContain("File has 201 lines (limit 200)")
+    })
+  })
+
+  it("exits 1 on an invalid kaachan.config.json", () => {
+    const config = JSON.stringify({ thresholds: { fileMaxLine: 200 } })
+    withProject({ "src/a.ts": "export {}\n", "kaachan.config.json": config }, (dir) => {
+      const { stderr, exitCode } = runCli([dir])
+      expect(exitCode).toBe(1)
+      expect(stderr).toContain('unknown threshold "fileMaxLine"')
+    })
+  })
+
+  it("shows the guideline hints only for changed files in a git work tree, all with --all-hints", () => {
+    withProject({ "src/a.ts": lines(250), "src/b.ts": lines(250) }, (dir) => {
+      const git = (...args: readonly string[]): void => {
+        spawnSync("git", ["-c", "user.name=kaachan", "-c", "user.email=kaachan@example.invalid", ...args], { cwd: dir })
+      }
+      git("init", "-q")
+      git("add", ".")
+      git("commit", "-q", "-m", "init")
+      writeFileSync(join(dir, "src/b.ts"), lines(251), "utf8")
+
+      const changedOnly = runCli([dir])
+      expect(changedOnly.exitCode).toBe(0)
+      expect(changedOnly.stdout).toContain("File has 251 lines")
+      expect(changedOnly.stdout).not.toContain("File has 250 lines")
+
+      const all = runCli([dir, "--all-hints"])
+      expect(all.stdout).toContain("File has 251 lines")
+      expect(all.stdout).toContain("File has 250 lines")
+    })
   })
 })

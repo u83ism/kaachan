@@ -11,6 +11,13 @@ export type {
   ProjectSnapshot,
   SlimeConfig,
 } from "./analysis.js"
-export type { FatThresholds, KaachanConfig, AnalysisResult, DetectedAnalysisResult } from "./config.js"
-export { isLevelDetected } from "./config.js"
+export type {
+  FatThresholds,
+  DomainThresholds,
+  KaachanConfig,
+  AnalysisResult,
+  DetectedAnalysisResult,
+} from "./config.js"
+export { isLevelDetected, DEFAULT_DOMAIN_THRESHOLDS } from "./config.js"
+export type { StructureExceptions } from "./exceptions.js"
 export type { RuleContext, Rule, RuleResult } from "./rule.js"

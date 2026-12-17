@@ -43,6 +43,7 @@ describe("runRules", () => {
     level,
     snapshot: {} as ProjectSnapshot,
     slimeConfig: { kind: "missing" },
+    structureExceptions: { folders: {} },
     config: {
       rootDir: "/project",
       disabledRules,

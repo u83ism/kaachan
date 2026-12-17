@@ -49,12 +49,39 @@ npx kaachan ./src         # analyze specific path
 npx kaachan --level       # show detected architecture level and evidence only
 npx kaachan --disable-rule parse-db-import  # skip a catalog rule (or a whole module, e.g. fat-workflow)
 npx kaachan --enable-rule defer-suggestion  # report an opt-in rule (off by default)
+npx kaachan --all-hints   # show the file/folder size guideline hints everywhere, not only for the files being changed
 
 npx kaachan export:rules                  # write the AI rules files of the detected level (CLAUDE.md, AGENTS.md, .gemini/styleguide.md, .cursor/rules/slime.mdc)
 npx kaachan export:rules --target codex   # one target: claude | codex | gemini | cursor
 ```
 
 `export:rules` writes the shared rules template of the detected level (`@u83ism/architecture-rules/rules/lv*.md`) and overwrites existing files.
+
+### Domain Axis Checks (any TypeScript project)
+
+The file and folder size checks (`file-size-hint`, `file-too-large`, `folder-size-hint`, `folder-too-many-files`) do not depend on the Slime Architecture layers. They run even when no level is detected, with the same severity at every level. They look at the `.ts` / `.tsx` files of the source root (`src/`, or the project root), test files (`*.test.ts`, `*.spec.ts`) left out. Layer files with their own size check (`workflow.ts`, `parse.ts`, `logic.ts`, the files in `parse/` and `logic/`, `app/route.ts`) are left out while a level is detected.
+
+| Rule | Default | Severity |
+|---|---|---|
+| `file-size-hint` | a file over 200 lines | hint, only for files being changed |
+| `file-too-large` | a file over 300 lines | error |
+| `folder-size-hint` | a folder over 10 source files | hint, only for folders that directly hold a file being changed |
+| `folder-too-many-files` | a folder over 15 source files | error |
+
+"Being changed" means uncommitted changes against `HEAD` and untracked files, read from git. Outside a git work tree, or with `--all-hints`, the hints are shown everywhere.
+
+The thresholds can be changed in `kaachan.config.json` in the project root (every key is optional; unknown keys are errors):
+
+```json
+{ "thresholds": { "fileHintLines": 150, "fileMaxLines": 200, "folderHintFiles": 10, "folderMaxFiles": 15 } }
+```
+
+A file or folder may stay over the limit only with a reason a human approved. The AI must not write the reason itself: it proposes a split and keeping it as is, and the human decides.
+
+- A file: a comment in the file's leading comments (before the first statement): `// kaachan-allow file-too-large: <reason>`. It allows the guideline hint as well
+- A folder: `kaachan-exceptions.json` in the project root, with the folder path relative to the root: `{ "folders": { "src/game": "<reason>" } }`
+
+An empty reason allows nothing. Both JSON files may hold a note under the `"//"` key.
 
 ### Exit Codes
 
@@ -82,7 +109,7 @@ Kaachan infers the current level from file-system signals (no AST required). The
 | Lv9 | + any domain has `ports.ts` (`infrastructure/` is not required: a project that has only added `ports.ts` is Lv9 and gets `infrastructure-missing`) |
 | Lv10 | + any domain has `command/` AND `query/` subfolders (`ports.ts` may live in them) |
 
-Lv1–5 keep the layer files flat in the source root. From Lv6 they move into `app/`, `shared/` and `domains/`, so the domain structure is detected on its own without the flat Lv1–5 files. A project with neither `route.ts` nor a domain structure is reported as "No Slime Architecture level detected", and no rules run.
+Lv1–5 keep the layer files flat in the source root. From Lv6 they move into `app/`, `shared/` and `domains/`, so the domain structure is detected on its own without the flat Lv1–5 files. A project with neither `route.ts` nor a domain structure is reported as "No Slime Architecture level detected", and only the domain axis checks run (see "Domain Axis Checks").
 
 Both `rootDir/*.ts` and `rootDir/src/*.ts` are treated transparently.
 
@@ -90,7 +117,7 @@ Both `rootDir/*.ts` and `rootDir/src/*.ts` are treated transparently.
 
 ## Rules
 
-Diagnostics use the rule IDs of `RULE_CATALOG` in `@u83ism/architecture-rules` (80 rules), and the severity of each rule at each level comes from the catalog — Kaachan only detects. A rule that is not active at the detected level is not reported. The full list with severities per level is in the theory repository (`docs/ja/Lv別アーキテクチャリファレンス.md`, "Kaachan検査項目と重大度の一覧").
+Diagnostics use the rule IDs of `RULE_CATALOG` in `@u83ism/architecture-rules` (84 rules), and the severity of each rule at each level comes from the catalog — Kaachan only detects. A rule that is not active at the detected level is not reported. The full list with severities per level is in the theory repository (`docs/ja/Lv別アーキテクチャリファレンス.md`, "Kaachan検査項目と重大度の一覧").
 
 Kaachan groups the checks into modules. A module runs when at least one of its rules is active at the detected level:
 
@@ -116,6 +143,7 @@ Kaachan groups the checks into modules. A module runs when at least one of its r
 | `dep-direction` | `domain-undeclared-import`, `shared-imports-domain`, `domain-dependency-cycle` |
 | `folder-names` | `folder-name-not-kebab-case` |
 | `layer-file-names` | `layer-file-typo`, `layer-file-unknown` |
+| `structure-size` | `file-size-hint`, `file-too-large`, `folder-size-hint`, `folder-too-many-files` (domain axis: run without a level) |
 | `error-codes` | `error-code-missing-prefix` |
 | `shared-layer` | `shared-side-effects`, `shared-size` |
 | `route-sunset` | `route-sunset-passed` |

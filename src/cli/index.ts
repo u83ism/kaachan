@@ -6,8 +6,10 @@ import { resolve, dirname, join } from "node:path"
 import { analyze } from "../core/analyzer.js"
 import { formatLevel, formatDiagnostics } from "./formatters/console.js"
 import { TARGET_IDS, loadRulesTemplate, renderRulesFile, selectTargets } from "./export-rules.js"
-import { isLevelDetected } from "../types/config.js"
-import type { KaachanConfig } from "../types/config.js"
+import { DEFAULT_DOMAIN_THRESHOLDS, isLevelDetected } from "../types/config.js"
+import { readKaachanConfig, resolveDomainThresholds } from "../core/kaachan-config.js"
+import { readChangedFiles } from "./changed-files.js"
+import type { DomainThresholds, KaachanConfig } from "../types/config.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -36,8 +38,23 @@ program.argument("[path]", "Path to analyze (defaults to current directory)", ".
 program.option("--level", "Show detected architecture level and evidence only")
 program.option("--disable-rule <ruleId>", "Disable a specific rule")
 program.option("--enable-rule <ruleId>", "Enable an opt-in rule (e.g. defer-suggestion)")
+program.option(
+  "--all-hints",
+  "Show the guideline hints (file-size-hint, folder-size-hint) for every file, not only the files being changed",
+)
 
-type MainOptions = { level?: boolean; disableRule?: string; enableRule?: string }
+type MainOptions = { level?: boolean; disableRule?: string; enableRule?: string; allHints?: boolean }
+
+/** The domain axis thresholds: the defaults, overridden by kaachan.config.json in the project root */
+const loadDomainThresholds = (rootDir: string): DomainThresholds => {
+  const file = readKaachanConfig(rootDir)
+  const thresholds = file.ok ? resolveDomainThresholds(DEFAULT_DOMAIN_THRESHOLDS, file.value.thresholds) : file
+  if (!thresholds.ok) {
+    console.error(`Error: ${thresholds.error}`)
+    process.exit(1)
+  }
+  return thresholds.value
+}
 
 program.action(async (pathArg: string, options: MainOptions) => {
   const rootDir = resolve(pathArg)
@@ -49,6 +66,8 @@ program.action(async (pathArg: string, options: MainOptions) => {
     rootDir,
     disabledRules,
     enabledRules,
+    domainThresholds: loadDomainThresholds(rootDir),
+    changedFiles: options.allHints === true ? undefined : readChangedFiles(rootDir),
   }
 
   const result = await analyze(config)
