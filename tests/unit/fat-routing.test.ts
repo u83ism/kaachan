@@ -180,3 +180,16 @@ describe("fat-routing rule — activation", () => {
     expect(diags).toHaveLength(0)
   })
 })
+
+describe("fat-routing rule — /api namespace in app/route.ts", () => {
+  it("does not count the /api namespace as a route definition", async () => {
+    // basePath("/api") stays in app/route.ts by design; the "/users" mount is still reported
+    const result = await analyze(makeConfig(join(fixturesDir, "lv6-app-route-namespace")))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const diags = result.value.diagnostics.filter((d) => d.ruleId === "app-route-defines-routes")
+    expect(diags).toHaveLength(1)
+    expect(diags[0]?.details).toEqual(["/users"])
+  })
+})
