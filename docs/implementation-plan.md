@@ -126,7 +126,7 @@ Cascade — each level requires all previous signals:
 | Lv3 | + `parse.ts` |
 | Lv4 | + `store.ts` + `client.ts` |
 | Lv5 | + `logic.ts` or `logic/` folder |
-| Lv6 | `app/` + `shared/` + ≥1 folder under `domains/` (e.g. `domains/user/`) |
+| Lv6 | `app/` + ≥1 folder under `domains/` (e.g. `domains/user/`); `shared/` is not required |
 | Lv7 | + ≥1 folder under `orchestrate/` (e.g. `orchestrate/order-inventory/`) |
 | Lv8 | + `shared/events.ts` |
 | Lv9 | + any domain has `ports.ts` (`infrastructure/` is not required: a project that has only added `ports.ts` is Lv9 and gets `infrastructure-missing`) |
@@ -139,9 +139,9 @@ The labels and requirements come from `LEVEL_DEFINITIONS` in `@u83ism/architectu
 Two starting points:
 
 - Lv1–5 (flat): climb from Lv1 while the flat files in the source root meet each next level's requirements
-- Lv6+ (domain structure): when `app/` + `shared/` + `domains/<name>/` exist, start at Lv6 and climb from there. The flat Lv1–5 files are not required, because from Lv6 they live in `app/`, `shared/` and `domains/`
+- Lv6+ (domain structure): when `app/` + `domains/<name>/` exist, start at Lv6 and climb from there. The flat Lv1–5 files are not required, because from Lv6 they live in `app/`, `domains/` and (once something is shared) `shared/`
 
-With neither `route.ts` nor a domain structure, the level is `null` ("No Slime Architecture level detected"), no rules run, and `export:rules` exits 1.
+With neither `route.ts` nor a domain structure, the level is `null` ("No Slime Architecture level detected"), no rules run, and `export:rules` exits 1. The result's `nextLevel` names the level `missingForNext` is for: Lv6 when `app/` or `domains/` exists, otherwise Lv1.
 
 ---
 
@@ -938,6 +938,15 @@ Running Kaachan on itself (2026-12-19) reported `folder-too-many-files` for `src
 - Only the files moved: module IDs, rule IDs and behavior are unchanged. `tests/unit/` stays flat (tests reach the modules through the registry)
 - The earlier phase notes keep the old paths (`src/rules/implementations/<module>.ts`) as history
 - Kaachan on itself now reports only `file-size-hint` for `cqrs/cqrs-enforcement.ts` (224 lines)
+
+### Phase 42 — Feedback from goods-rader ✅
+
+From the goods-rader adoption (`docs/feedback-goods-rader.md`):
+
+- `workflow-unreachable` now counts each domain's `routes.ts` as a route file (it kept only files ending in `route.ts`, so every Lv6+ workflow was reported)
+- `app-route-defines-routes` no longer reports the `/api` namespace (`basePath('/api')`, `route('/api', ...)`, `group({ prefix: '/api' }, ...)`), which the routing policy keeps in `app/route.ts`. Mount paths such as `route('/items', ...)` are still reported
+- With no level detected, `app/` or `domains/` makes the report list what Lv6 lacks instead of the flat Lv1 `route.ts` (`nextLevel` added to the level result)
+- Follows the theory repository's change (2026-12-19): Lv6 detection no longer requires `shared/`
 
 ---
 

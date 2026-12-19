@@ -17,7 +17,6 @@ export const REQUIREMENT_CHECKS: Readonly<Record<string, Requirement>> = {
   "client.ts": (s) => s.hasClient,
   "logic.ts or logic/ folder": (s) => s.hasLogic,
   "app/": (s) => s.hasAppFolder,
-  "shared/": (s) => s.hasSharedFolder,
   "domains/<name>/": (s) => s.domainFolders.length >= 1,
   "orchestrate/<name>/": (s) => s.orchestrateFolders.length >= 1,
   "shared/events.ts": (s) => s.hasSharedEvents,
@@ -28,7 +27,7 @@ export const REQUIREMENT_CHECKS: Readonly<Record<string, Requirement>> = {
 
 /**
  * Lv1–5 keep every layer file flat in the source root. From Lv6 the files move into
- * app/, shared/ and domains/, so the domain structure is checked on its own and
+ * app/, domains/ (and shared/ once something is shared), so the domain structure is checked on its own and
  * the flat Lv1–5 files are not required any more.
  */
 const DOMAIN_STRUCTURE_LEVEL: ArchitectureLevel = 6

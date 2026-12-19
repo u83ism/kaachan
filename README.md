@@ -103,13 +103,13 @@ Kaachan infers the current level from file-system signals (no AST required). The
 | Lv3 | + `parse.ts` |
 | Lv4 | + `store.ts` + `client.ts` |
 | Lv5 | + `logic.ts` or `logic/` folder |
-| Lv6 | `app/` + `shared/` + ≥1 folder under `domains/` |
+| Lv6 | `app/` + ≥1 folder under `domains/` (`shared/` is not required) |
 | Lv7 | + ≥1 folder under `orchestrate/` |
 | Lv8 | + `shared/events.ts` |
 | Lv9 | + any domain has `ports.ts` (`infrastructure/` is not required: a project that has only added `ports.ts` is Lv9 and gets `infrastructure-missing`) |
 | Lv10 | + any domain has `command/` AND `query/` subfolders (`ports.ts` may live in them) |
 
-Lv1–5 keep the layer files flat in the source root. From Lv6 they move into `app/`, `shared/` and `domains/`, so the domain structure is detected on its own without the flat Lv1–5 files. A project with neither `route.ts` nor a domain structure is reported as "No Slime Architecture level detected", and only the domain axis checks run (see "Domain Axis Checks").
+Lv1–5 keep the layer files flat in the source root. From Lv6 they move into `app/` and `domains/` (and `shared/` once something is shared), so the domain structure is detected on its own without the flat Lv1–5 files. A project with neither `route.ts` nor a domain structure is reported as "No Slime Architecture level detected", and only the domain axis checks run (see "Domain Axis Checks"). When `app/` or `domains/` exists without the other, the report lists what Lv6 still needs instead of the flat Lv1 `route.ts`.
 
 Both `rootDir/*.ts` and `rootDir/src/*.ts` are treated transparently.
 

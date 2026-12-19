@@ -46,7 +46,7 @@ const lv4: ProjectSnapshot = { ...lv3, hasStore: true, hasClient: true }
 
 const lv5: ProjectSnapshot = { ...lv4, hasLogic: true }
 
-// From Lv6 the layer files live in app/, shared/ and domains/ — nothing flat in the source root
+// From Lv6 the layer files live in app/ and domains/ (shared/ once something is shared) — nothing flat in the source root
 const lv6: ProjectSnapshot = {
   ...base,
   hasAppFolder: true,
@@ -86,18 +86,22 @@ describe("detectLevel", () => {
     expect(result.nextLevel).toBe(1)
   })
 
-  it("lists what Lv6 lacks when app/ or domains/ exists without the full domain structure", () => {
-    const appAndDomain: ProjectSnapshot = { ...base, hasAppFolder: true, domainFolders: [userDomain()] }
-    const result = detectLevel(appAndDomain)
+  it("detects Lv6 from app/ and domains/ without shared/", () => {
+    const result = detectLevel({ ...base, hasAppFolder: true, domainFolders: [userDomain()] })
+    expect(result.level).toBe(6)
+  })
+
+  it("lists what Lv6 lacks when only app/ exists", () => {
+    const result = detectLevel({ ...base, hasAppFolder: true })
     expect(result.level).toBeNull()
     expect(result.nextLevel).toBe(6)
-    expect(result.missingForNext).toEqual(["shared/"])
+    expect(result.missingForNext).toEqual(["domains/<name>/"])
   })
 
   it("lists what Lv6 lacks when only domains/ exists", () => {
     const result = detectLevel({ ...base, domainFolders: [userDomain()] })
     expect(result.nextLevel).toBe(6)
-    expect(result.missingForNext).toEqual(["app/", "shared/"])
+    expect(result.missingForNext).toEqual(["app/"])
   })
 
   it("returns Lv2", () => {
@@ -176,7 +180,7 @@ describe("detectLevel", () => {
 
     it("starts from the domain structure from Lv6", () => {
       const result = detectLevel(lv7)
-      expect(result.evidence).toEqual(["app/, shared/, domains/", "folder under orchestrate/"])
+      expect(result.evidence).toEqual(["app/, domains/", "folder under orchestrate/"])
     })
   })
 
@@ -196,7 +200,7 @@ describe("detectLevel", () => {
 
     it("Lv5 → Lv6: lists only the missing folders", () => {
       const snap: ProjectSnapshot = { ...lv5, hasAppFolder: true }
-      expect(detectLevel(snap).missingForNext).toEqual(["shared/", "domains/<name>/"])
+      expect(detectLevel(snap).missingForNext).toEqual(["domains/<name>/"])
     })
 
     it("Lv6 → Lv7: lists orchestrate/<name>/", () => {

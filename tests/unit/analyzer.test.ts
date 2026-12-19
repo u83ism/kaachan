@@ -99,7 +99,7 @@ describe("formatLevel", () => {
       level: null,
       nextLevel: 6,
       levelEvidence: [],
-      missingForNext: ["shared/"],
+      missingForNext: ["domains/<name>/"],
       diagnostics: [],
     })
     expect(output).toContain("No Slime Architecture level detected")
