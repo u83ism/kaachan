@@ -38,6 +38,7 @@ import { cqrsSidesRule } from "./implementations/cqrs/cqrs-sides.js"
 import { domainMergeHintsRule } from "./implementations/domains/domain-merge-hints.js"
 import { layerFileNamesRule } from "./implementations/layer-file-names.js"
 import { structureSizeRule } from "./implementations/structure-size.js"
+import { slimeFwRule } from "./implementations/slime-fw.js"
 
 export const BUILT_IN_RULES: readonly Rule[] = [
   fatWorkflowRule,
@@ -77,6 +78,7 @@ export const BUILT_IN_RULES: readonly Rule[] = [
   domainMergeHintsRule,
   layerFileNamesRule,
   structureSizeRule,
+  slimeFwRule,
 ]
 
 export const registerRule = (rules: readonly Rule[], rule: Rule): readonly Rule[] => [

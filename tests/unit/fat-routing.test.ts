@@ -69,6 +69,16 @@ describe("fat-routing rule — unreachable workflow candidates", () => {
     // domains/order/workflow.ts is imported by app/route.ts — should NOT be flagged
     expect(hints.every((d) => !d.message.includes("domains/order/"))).toBe(true)
   })
+
+  it("treats a workflow imported by domains/*/routes.ts as reachable", async () => {
+    // lv6-domains-only: domains/user/routes.ts imports ./workflow.js
+    const result = await analyze(makeConfig(join(fixturesDir, "lv6-domains-only")))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const unreachable = result.value.diagnostics.filter((d) => d.ruleId === "workflow-unreachable")
+    expect(unreachable).toHaveLength(0)
+  })
 })
 
 describe("fat-routing rule — app/route.ts size", () => {
@@ -168,5 +178,18 @@ describe("fat-routing rule — activation", () => {
 
     const diags = result.value.diagnostics.filter((d) => isFrom(d, "fat-routing"))
     expect(diags).toHaveLength(0)
+  })
+})
+
+describe("fat-routing rule — /api namespace in app/route.ts", () => {
+  it("does not count the /api namespace or a mount at / as a route definition", async () => {
+    // basePath("/api") and route("/", userRoutes) stay in app/route.ts by design; the "/users" mount is still reported
+    const result = await analyze(makeConfig(join(fixturesDir, "lv6-app-route-namespace")))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const diags = result.value.diagnostics.filter((d) => d.ruleId === "app-route-defines-routes")
+    expect(diags).toHaveLength(1)
+    expect(diags[0]?.details).toEqual(["/users"])
   })
 })

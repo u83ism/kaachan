@@ -93,6 +93,19 @@ describe("formatLevel", () => {
     expect(output).toContain("Missing for Lv1:")
     expect(output).toContain("route.ts")
   })
+
+  it("names the level the missing items are for when nothing was detected", () => {
+    const output = formatLevel({
+      level: null,
+      nextLevel: 6,
+      levelEvidence: [],
+      missingForNext: ["domains/<name>/"],
+      diagnostics: [],
+    })
+    expect(output).toContain("No Slime Architecture level detected")
+    expect(output).toContain("Missing for Lv6:")
+    expect(output).not.toContain("Missing for Lv1:")
+  })
 })
 
 describe("analyze — level detection by layout", () => {

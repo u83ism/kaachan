@@ -1,6 +1,7 @@
-import { join, resolve, dirname } from "node:path"
+import { join, resolve, dirname, basename } from "node:path"
 import { existsSync } from "node:fs"
-import { SyntaxKind } from "ts-morph"
+import { Node, SyntaxKind } from "ts-morph"
+import type { StringLiteral } from "ts-morph"
 import { measureFile } from "../../../analysis/line-counter.js"
 import type { Finding } from "../../../types/diagnostic.js"
 import type { Rule, RuleContext } from "../../../types/rule.js"
@@ -19,6 +20,51 @@ const normalizeSep = (p: string): string => p.replace(/\\/g, "/")
 const stripExtension = (p: string): string => p.replace(/\.(ts|js)$/, "")
 
 const isUrlPath = (s: string): boolean => /^\//.test(s)
+
+/** Route files: the flat or app/ `route.ts` and each domain's `routes.ts` */
+const ROUTE_FILE_NAMES: ReadonlySet<string> = new Set(["route.ts", "routes.ts"])
+
+const isRouteFile = (p: string): boolean => ROUTE_FILE_NAMES.has(basename(p))
+
+const API_PREFIX = "/api"
+
+/** Calls that open a path group: Hono's `basePath('/api')` / `route('/api', ...)`, `group({ prefix: '/api' }, ...)` */
+const GROUP_CALL_NAMES: ReadonlySet<string> = new Set(["basePath", "route", "group"])
+
+const opensGroup = (node: Node | undefined): boolean => {
+  if (!Node.isCallExpression(node)) return false
+  const callee = node.getExpression()
+  return Node.isPropertyAccessExpression(callee) && GROUP_CALL_NAMES.has(callee.getName())
+}
+
+/**
+ * The `/api` namespace stays in app/route.ts by design (the routing policy), so a literal that
+ * opens it is not a route definition: an argument of a group call, or `{ prefix: '/api' }`
+ */
+const isApiNamespace = (literal: StringLiteral): boolean => {
+  if (literal.getLiteralValue() !== API_PREFIX) return false
+  const parent = literal.getParent()
+  if (Node.isPropertyAssignment(parent)) {
+    return parent.getName() === "prefix" && opensGroup(parent.getParent()?.getParent())
+  }
+  return opensGroup(parent)
+}
+
+/** Calls that mount a router under a path: Hono's `route('/', userRoutes)`, Express's `use('/', userRouter)` */
+const MOUNT_CALL_NAMES: ReadonlySet<string> = new Set(["route", "use"])
+
+/**
+ * The routing policy mounts domain routes at `/` and keeps every domain URL in the domain's routes.ts,
+ * so the `/` passed as the first argument of a mount call is not a route definition.
+ * A parent-side mount path such as `route('/users', userRoutes)` is still reported
+ */
+const isRootMount = (literal: StringLiteral): boolean => {
+  if (literal.getLiteralValue() !== "/") return false
+  const call = literal.getParent()
+  if (!Node.isCallExpression(call) || call.getArguments()[0] !== literal) return false
+  const callee = call.getExpression()
+  return Node.isPropertyAccessExpression(callee) && MOUNT_CALL_NAMES.has(callee.getName())
+}
 
 const collectImportedPaths = (
   context: RuleContext,
@@ -74,7 +120,7 @@ export const fatRoutingRule: Rule<Id> = {
     // Check 2: URL string literals in app/route.ts (route definitions that should live in domains)
     const urlLiterals = routeSourceFile
       .getDescendantsOfKind(SyntaxKind.StringLiteral)
-      .filter((node) => isUrlPath(node.getLiteralValue()))
+      .filter((node) => isUrlPath(node.getLiteralValue()) && !isApiNamespace(node) && !isRootMount(node))
     if (urlLiterals.length > 0) {
       diagnostics.push({
         ruleId: "app-route-defines-routes",
@@ -103,7 +149,7 @@ export const fatRoutingRule: Rule<Id> = {
     // Check 4: Unreachable domain workflow candidates
     const allRouteFiles = context.snapshot.sourceFiles
       .map((f) => f.absolutePath)
-      .filter((p) => p.endsWith("route.ts"))
+      .filter(isRouteFile)
 
     const importedPaths = collectImportedPaths(context, allRouteFiles)
 

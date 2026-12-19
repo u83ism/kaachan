@@ -17,7 +17,6 @@ export const REQUIREMENT_CHECKS: Readonly<Record<string, Requirement>> = {
   "client.ts": (s) => s.hasClient,
   "logic.ts or logic/ folder": (s) => s.hasLogic,
   "app/": (s) => s.hasAppFolder,
-  "shared/": (s) => s.hasSharedFolder,
   "domains/<name>/": (s) => s.domainFolders.length >= 1,
   "orchestrate/<name>/": (s) => s.orchestrateFolders.length >= 1,
   "shared/events.ts": (s) => s.hasSharedEvents,
@@ -28,7 +27,7 @@ export const REQUIREMENT_CHECKS: Readonly<Record<string, Requirement>> = {
 
 /**
  * Lv1–5 keep every layer file flat in the source root. From Lv6 the files move into
- * app/, shared/ and domains/, so the domain structure is checked on its own and
+ * app/, domains/ (and shared/ once something is shared), so the domain structure is checked on its own and
  * the flat Lv1–5 files are not required any more.
  */
 const DOMAIN_STRUCTURE_LEVEL: ArchitectureLevel = 6
@@ -63,17 +62,35 @@ const evidenceFrom = (start: ArchitectureLevel, reached: ArchitectureLevel): rea
 const hasDomainStructure = (snapshot: ProjectSnapshot): boolean =>
   missingRequirements(previousLevel(DOMAIN_STRUCTURE_LEVEL), snapshot).length === 0
 
+const nextLevelOf = (level: ArchitectureLevel): ArchitectureLevel | null =>
+  LEVEL_DEFINITIONS.some((d) => d.level === level + 1) ? ((level + 1) as ArchitectureLevel) : null
+
 const detectFrom = (start: ArchitectureLevel, snapshot: ProjectSnapshot): LevelResult => {
   const reached = climb(start, snapshot)
   return {
     level: reached,
     evidence: evidenceFrom(start, reached),
+    nextLevel: nextLevelOf(reached),
     missingForNext: missingRequirements(reached, snapshot),
   }
 }
 
+/** app/ or domains/<name>/ shows the project is heading for the domain structure, not the flat Lv1 layout */
+const hasDomainSignal = (snapshot: ProjectSnapshot): boolean =>
+  snapshot.hasAppFolder || snapshot.domainFolders.length > 0
+
+const notDetected = (nextLevel: ArchitectureLevel, missingForNext: readonly string[]): LevelResult => ({
+  level: null,
+  evidence: [],
+  nextLevel,
+  missingForNext,
+})
+
 export const detectLevel = (snapshot: ProjectSnapshot): LevelResult => {
   if (hasDomainStructure(snapshot)) return detectFrom(DOMAIN_STRUCTURE_LEVEL, snapshot)
   if (snapshot.hasRoute) return detectFrom(1, snapshot)
-  return { level: null, evidence: [], missingForNext: [LAYER_FILES.ROUTE] }
+  if (hasDomainSignal(snapshot)) {
+    return notDetected(DOMAIN_STRUCTURE_LEVEL, missingRequirements(previousLevel(DOMAIN_STRUCTURE_LEVEL), snapshot))
+  }
+  return notDetected(1, [LAYER_FILES.ROUTE])
 }

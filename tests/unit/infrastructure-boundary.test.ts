@@ -64,6 +64,18 @@ describe("infrastructure-boundary rule — ORM outside infrastructure", () => {
   })
 })
 
+describe("infrastructure-boundary rule — slime-fw/", () => {
+  it("does not flag slime-fw/ files that import ORM", async () => {
+    // lv9-ports: slime-fw/transaction.ts imports @prisma/client for withTransaction()
+    const result = await analyze(makeConfig(join(fixturesDir, "lv9-ports")))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const diags = result.value.diagnostics.filter((d) => d.ruleId === "orm-outside-infrastructure")
+    expect(diags.every((d) => !d.location.filePath.includes("slime-fw"))).toBe(true)
+  })
+})
+
 describe("infrastructure-boundary rule — workflow port acceptance", () => {
   it("emits hint when domain has ports.ts but workflow accepts no port parameters", async () => {
     const result = await analyze(makeConfig(join(fixturesDir, "lv9-violations")))

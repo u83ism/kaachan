@@ -126,7 +126,7 @@ Cascade — each level requires all previous signals:
 | Lv3 | + `parse.ts` |
 | Lv4 | + `store.ts` + `client.ts` |
 | Lv5 | + `logic.ts` or `logic/` folder |
-| Lv6 | `app/` + `shared/` + ≥1 folder under `domains/` (e.g. `domains/user/`) |
+| Lv6 | `app/` + ≥1 folder under `domains/` (e.g. `domains/user/`); `shared/` is not required |
 | Lv7 | + ≥1 folder under `orchestrate/` (e.g. `orchestrate/order-inventory/`) |
 | Lv8 | + `shared/events.ts` |
 | Lv9 | + any domain has `ports.ts` (`infrastructure/` is not required: a project that has only added `ports.ts` is Lv9 and gets `infrastructure-missing`) |
@@ -139,9 +139,9 @@ The labels and requirements come from `LEVEL_DEFINITIONS` in `@u83ism/architectu
 Two starting points:
 
 - Lv1–5 (flat): climb from Lv1 while the flat files in the source root meet each next level's requirements
-- Lv6+ (domain structure): when `app/` + `shared/` + `domains/<name>/` exist, start at Lv6 and climb from there. The flat Lv1–5 files are not required, because from Lv6 they live in `app/`, `shared/` and `domains/`
+- Lv6+ (domain structure): when `app/` + `domains/<name>/` exist, start at Lv6 and climb from there. The flat Lv1–5 files are not required, because from Lv6 they live in `app/`, `domains/` and (once something is shared) `shared/`
 
-With neither `route.ts` nor a domain structure, the level is `null` ("No Slime Architecture level detected"), no rules run, and `export:rules` exits 1.
+With neither `route.ts` nor a domain structure, the level is `null` ("No Slime Architecture level detected"), no rules run, and `export:rules` exits 1. The result's `nextLevel` names the level `missingForNext` is for: Lv6 when `app/` or `domains/` exists, otherwise Lv1.
 
 ---
 
@@ -222,7 +222,7 @@ Exported: `analyze`, `scanProject`, `detectLevel`, `getRulesForLevel`, `register
   "main": "./dist/core/index.js",
   "bin": { "kaachan": "./dist/cli/index.js" },
   "dependencies": {
-    "@u83ism/architecture-rules": "file:../slime-architecture-rules",
+    "@u83ism/architecture-rules": "^0.2.0",
     "commander": "^12.0.0",
     "ts-morph": "^23.0.0",
     "typescript": "^5.4.0"
@@ -238,7 +238,7 @@ Exported: `analyze`, `scanProject`, `detectLevel`, `getRulesForLevel`, `register
 
 `@u83ism/architecture-rules` is the shared package that provides `ArchitectureLevel`, `Severity`, `LAYER_FILES`, `FOLDER_NAMES`, `FOLDER_PATTERNS`, `LEVEL_DEFINITIONS`, `RULE_CATALOG`, and related types/constants. Kaachan imports from it rather than defining these locally.
 
-The package is consumed via `file:` from the sibling `slime-architecture-rules` checkout (npm installs it as a symlink), so unpublished changes are picked up without an npm release. Its `main` points to `dist/`, which is gitignored there: run `npm run build` in `slime-architecture-rules` after changing it.
+The package is installed from npm. To try unpublished changes of the shared package, build it (`npm run build` in `slime-architecture-rules`; its `dist/` is gitignored) and link it temporarily with `npm link ../slime-architecture-rules`; run `npm install` to return to the published version. A release of Kaachan depends only on published versions. Because npm's caret range excludes the next minor version in 0.x (`^0.2.0` does not accept 0.3.0), raising the shared package's minor version needs a dependency update and a new minor version of Kaachan.
 
 ---
 
@@ -714,7 +714,7 @@ Second inventory taken 2026-11-02 (`sync-docs` up to `4216d45`, 10 more commits)
 - `6bb8ec8` — Lv10 `query/` holds one query per file (`userList.ts`, `userDetail.ts`) instead of `query/workflow.ts`
 - The catalog now has 79 rules
 
-Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass. After Phase 40 (2026-12-17): 84 catalog rules, all 377 tests pass.
+Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass. After Phase 40 (2026-12-17): 84 catalog rules, all 377 tests pass. After Phase 43 (2026-12-19): 85 catalog rules, all 387 tests pass.
 
 The sibling checkout's `dist/` is gitignored, so it must be rebuilt (`npm run build` in `slime-architecture-rules`) whenever the source changes. Rebuilt on 2026-11-02 at `4216d45` (79 rules, `TableOwnership` exported). Rebuilt again on 2026-11-03 at `384499b` (78 rules, Lv9 without `infrastructure/`), and on 2026-11-05 at `f4ce1fc` (80 rules, `RECOGNIZED_FILES` / `LAYER_FILE_TYPO_DISTANCE` exported).
 
@@ -912,7 +912,7 @@ Follows the theory repository's `f4ce1fc` (2026-11-04), which added `RECOGNIZED_
 
 ### Phase 40 — Domain axis checks (file and folder size, level-independent) ✅
 
-Follows the theory repository's `b7a4a72` (2026-12-17, shared package 0.3.0), which split `RuleDefinition` into the layer axis and the domain axis (`axis: "domain"`, one severity from Lv1) and added `getLevelIndependentSeverity`. The design is in 「ドメイン整理 設計方針」 and the section "ドメインの軸の検査" of 「Kaachan設計仕様」.
+Follows the theory repository's `b7a4a72` (2026-12-17, published as shared package 0.2.0), which split `RuleDefinition` into the layer axis and the domain axis (`axis: "domain"`, one severity from Lv1) and added `getLevelIndependentSeverity`. The design is in 「ドメイン整理 設計方針」 and the section "ドメインの軸の検査" of 「Kaachan設計仕様」.
 
 | Rule | Module | Detection |
 |---|---|---|
@@ -939,11 +939,28 @@ Running Kaachan on itself (2026-12-19) reported `folder-too-many-files` for `src
 - The earlier phase notes keep the old paths (`src/rules/implementations/<module>.ts`) as history
 - Kaachan on itself now reports only `file-size-hint` for `cqrs/cqrs-enforcement.ts` (224 lines)
 
+### Phase 42 — Feedback from goods-rader ✅
+
+From the goods-rader adoption (`docs/feedback-goods-rader.md`):
+
+- `workflow-unreachable` now counts each domain's `routes.ts` as a route file (it kept only files ending in `route.ts`, so every Lv6+ workflow was reported)
+- `app-route-defines-routes` no longer reports the `/api` namespace (`basePath('/api')`, `route('/api', ...)`, `group({ prefix: '/api' }, ...)`), which the routing policy keeps in `app/route.ts`. Mount paths such as `route('/items', ...)` are still reported
+- With no level detected, `app/` or `domains/` makes the report list what Lv6 lacks instead of the flat Lv1 `route.ts` (`nextLevel` added to the level result)
+- Follows the theory repository's change (2026-12-19): Lv6 detection no longer requires `shared/`
+
+### Phase 43 — `slime-fw/` and the `/` mount ✅
+
+Follows the theory repository's decisions of 2026-12-19 on the goods-rader feedback (「ドキュメントレビュー記録」 3.4 K and L):
+
+- New module `slime-fw` (`src/rules/implementations/slime-fw.ts`) reports `slime-fw-imports-layer` (Lv3+ warning): a file in `slime-fw/` (`FOLDER_NAMES.SLIME_FW`) whose relative import resolves under the source root but outside `slime-fw/`. Imports inside `slime-fw/` and of external packages are allowed. Type-only imports count. Path aliases are not resolved
+- `slime-fw/` is not layer code: `layer-file-names` already skips it (no `RECOGNIZED_FILES` location matches), and `orm-outside-infrastructure` now skips it, because the theory lets `slime-fw/` import the ORM (`withTransaction()`)
+- `app-route-defines-routes` no longer reports `/` as the first argument of a mount call (`route('/', ...)`, `use('/', ...)`). Mount paths such as `route('/items', ...)` are still reported, now by decision rather than as an open question
+
 ---
 
 ## Rule Activation Summary
 
-Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (84 since Phase 40) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
+Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (85 since Phase 43) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
 
 ---
 

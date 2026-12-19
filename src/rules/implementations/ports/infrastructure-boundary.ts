@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { existsSync } from "node:fs"
 import { SyntaxKind } from "ts-morph"
+import { FOLDER_NAMES } from "@u83ism/architecture-rules"
 import { isOrmImport } from "../../../analysis/layer-modules.js"
 import type { Finding } from "../../../types/diagnostic.js"
 import type { Rule, RuleContext } from "../../../types/rule.js"
@@ -35,11 +36,14 @@ const isPortLikeTypeNode = (typeNode: import("ts-morph").TypeNode | undefined): 
 const checkOrmBoundary = (context: RuleContext): readonly Finding<Id>[] => {
   const { sourceRoot, domainFolders, sourceFiles } = context.snapshot
   const infrastructureDir = join(sourceRoot, "infrastructure")
+  const slimeFwDir = join(sourceRoot, FOLDER_NAMES.SLIME_FW)
   const diagnostics: Finding<Id>[] = []
 
   for (const fileInfo of sourceFiles) {
     // Files inside infrastructure/ are allowed to import ORM
     if (isInsideDir(fileInfo.absolutePath, infrastructureDir)) continue
+    // slime-fw/ stands in for Slime FW, which is not layer code: it may import the ORM (e.g. withTransaction())
+    if (isInsideDir(fileInfo.absolutePath, slimeFwDir)) continue
 
     const sf =
       context.morphProject.getSourceFile(fileInfo.absolutePath) ??

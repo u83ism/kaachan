@@ -5,5 +5,7 @@ export type { ArchitectureLevel }
 export interface LevelResult {
   readonly level: ArchitectureLevel | null
   readonly evidence: readonly string[]
+  /** The level `missingForNext` is for; null at Lv10 */
+  readonly nextLevel: ArchitectureLevel | null
   readonly missingForNext: readonly string[]
 }
