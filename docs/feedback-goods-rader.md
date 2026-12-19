@@ -4,6 +4,9 @@
 > maintainer's own PC: standalone Hono + Vite/React, Prisma 7 on SQLite). Kaachan is installed as
 > advisory; its diagnostics need not be followed. goods-rader is also the "screens and API in one
 > repository without Next.js" case that among-us-stats left open.
+>
+> The goods-rader repository has since been deleted (2026-12-19). The paths and findings below are kept
+> as the record of what it showed.
 
 ## Setup
 
@@ -58,6 +61,8 @@ Resolved 2026-12-19 (Phase 42):
   strictness floor in `slime.config.ts` is a theory question, recorded as item J in the theory's
   「ドキュメントレビュー記録」 3.4.
 
+On hold 2026-12-19: the theory repository put item J on hold, so Kaachan has nothing to follow yet.
+
 ## Finding 2: Where do Slime FW stand-ins go without the FW?
 
 The theory says that with Hono or Express, the project writes its own equivalent of `json(...)`;
@@ -67,8 +72,14 @@ it does not say where. `Result`, `withTransaction()`, `defer()` and `json()` wer
 behavior today, but nothing tells a reader that `fw/` is the FW's stand-in and not a hiding place
 for layer code.
 
-Open: recorded as item K in the theory's 「ドキュメントレビュー記録」 3.4. Once the theory names the
-place, Kaachan can recognize it and check it like `shared/` (no imports from domains or `app/`).
+Recorded as item K in the theory's 「ドキュメントレビュー記録」 3.4.
+
+Decided 2026-12-19: the stand-ins go in `slime-fw/` at the top of the analyzed source root (next to
+`route.ts` or `app/`), at every level. Not `fw/`, because Hono and Express are frameworks too.
+`slime-fw/` may import only its own files and external packages (Hono and the ORM included). Kaachan
+followed in Phase 43: `slime-fw-imports-layer` (Lv3+ warning) reports a `slime-fw/` file that imports
+layer code, and `slime-fw/` is exempt from `orm-outside-infrastructure`. goods-rader's `fw/` would
+have been renamed to `slime-fw/`.
 
 ## Finding 3: False positives hidden behind Finding 1
 
@@ -84,6 +95,11 @@ Fixed 2026-12-19 (Phase 42): `routes.ts` counts as a route file, and the `/api` 
 `basePath("/api").route("/items", itemRoutes)` is still reported: the policy says `app/route.ts` holds no
 URLs, but in Hono the parent normally owns the mount path. Recorded as item L in the theory's
 「ドキュメントレビュー記録」 3.4.
+
+Decided 2026-12-19: `/items` is not made an exception. The parent mounts domain routes at `/`
+(`basePath("/api").route("/", itemRoutes)`) and `domains/items/routes.ts` writes `/items` on each
+route, so a domain's URLs can be read from its own file. Kaachan followed in Phase 43: the `/` mount is
+not reported, and a parent-side mount path such as `/items` stays a warning.
 
 Still reported after the fixes, not judged yet: `logic-size-warning` finds two non-intersecting type
 groups in `domains/items/logic.ts` (`itemsPlanBookmarkImport` and `itemsErrorOfBookmarkSource`), both

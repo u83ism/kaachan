@@ -714,7 +714,7 @@ Second inventory taken 2026-11-02 (`sync-docs` up to `4216d45`, 10 more commits)
 - `6bb8ec8` — Lv10 `query/` holds one query per file (`userList.ts`, `userDetail.ts`) instead of `query/workflow.ts`
 - The catalog now has 79 rules
 
-Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass. After Phase 40 (2026-12-17): 84 catalog rules, all 377 tests pass.
+Status (2026-10-25): the dependency was switched to `file:../slime-architecture-rules` on branch `catch-up-architecture-rules`. On that branch `src/core/scanner.ts` no longer compiles (`FOLDER_PATTERNS.CROSS_PREFIX`, `FOLDER_PATTERNS.DOMAIN`, `LAYER_FILES.REPOSITORY` were removed), which fails 97 of 234 tests. On `main` (0.1.0) all 234 tests pass. After Phase 26 (2026-11-02): `src/` typechecks clean and all 254 tests pass. After Phase 28 (2026-11-02): all 263 tests pass. After Phase 29 (2026-11-02): all 271 tests pass. After Phase 30 (2026-11-02): all 288 tests pass. After Phase 31 (2026-11-02): all 305 tests pass. After Phase 32 (2026-11-02): all 314 tests pass. After Phase 34 (2026-11-02): all 325 tests pass. After Phase 35 (2026-11-02): all 336 tests pass. After Phase 36 (2026-11-02): all 332 tests pass (the old `generateRulesContent` tests were replaced). After Phase 33 (2026-11-02): all 79 catalog rules are implemented and all 336 tests pass. After Phase 38 (2026-11-03): 78 catalog rules, all 335 tests pass. After Phase 39 (2026-11-05): 80 catalog rules, all 342 tests pass. After Phase 40 (2026-12-17): 84 catalog rules, all 377 tests pass. After Phase 43 (2026-12-19): 85 catalog rules, all 387 tests pass.
 
 The sibling checkout's `dist/` is gitignored, so it must be rebuilt (`npm run build` in `slime-architecture-rules`) whenever the source changes. Rebuilt on 2026-11-02 at `4216d45` (79 rules, `TableOwnership` exported). Rebuilt again on 2026-11-03 at `384499b` (78 rules, Lv9 without `infrastructure/`), and on 2026-11-05 at `f4ce1fc` (80 rules, `RECOGNIZED_FILES` / `LAYER_FILE_TYPO_DISTANCE` exported).
 
@@ -948,11 +948,19 @@ From the goods-rader adoption (`docs/feedback-goods-rader.md`):
 - With no level detected, `app/` or `domains/` makes the report list what Lv6 lacks instead of the flat Lv1 `route.ts` (`nextLevel` added to the level result)
 - Follows the theory repository's change (2026-12-19): Lv6 detection no longer requires `shared/`
 
+### Phase 43 — `slime-fw/` and the `/` mount ✅
+
+Follows the theory repository's decisions of 2026-12-19 on the goods-rader feedback (「ドキュメントレビュー記録」 3.4 K and L):
+
+- New module `slime-fw` (`src/rules/implementations/slime-fw.ts`) reports `slime-fw-imports-layer` (Lv3+ warning): a file in `slime-fw/` (`FOLDER_NAMES.SLIME_FW`) whose relative import resolves under the source root but outside `slime-fw/`. Imports inside `slime-fw/` and of external packages are allowed. Type-only imports count. Path aliases are not resolved
+- `slime-fw/` is not layer code: `layer-file-names` already skips it (no `RECOGNIZED_FILES` location matches), and `orm-outside-infrastructure` now skips it, because the theory lets `slime-fw/` import the ORM (`withTransaction()`)
+- `app-route-defines-routes` no longer reports `/` as the first argument of a mount call (`route('/', ...)`, `use('/', ...)`). Mount paths such as `route('/items', ...)` are still reported, now by decision rather than as an open question
+
 ---
 
 ## Rule Activation Summary
 
-Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (84 since Phase 40) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
+Since Phase 27 the activation level and severity of every rule come from `RULE_CATALOG`, and since Phase 33 every catalog rule (85 since Phase 43) is reported by a module. The module → catalog rule table is in README.md ("Rules"); `tests/unit/registry.test.ts` checks that every catalog rule belongs to exactly one module.
 
 ---
 

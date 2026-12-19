@@ -117,7 +117,7 @@ Both `rootDir/*.ts` and `rootDir/src/*.ts` are treated transparently.
 
 ## Rules
 
-Diagnostics use the rule IDs of `RULE_CATALOG` in `@u83ism/architecture-rules` (84 rules), and the severity of each rule at each level comes from the catalog — Kaachan only detects. A rule that is not active at the detected level is not reported. The full list with severities per level is in the theory repository (`docs/ja/Lv別アーキテクチャリファレンス.md`, "Kaachan検査項目と重大度の一覧").
+Diagnostics use the rule IDs of `RULE_CATALOG` in `@u83ism/architecture-rules` (85 rules), and the severity of each rule at each level comes from the catalog — Kaachan only detects. A rule that is not active at the detected level is not reported. The full list with severities per level is in the theory repository (`docs/ja/Lv別アーキテクチャリファレンス.md`, "Kaachan検査項目と重大度の一覧").
 
 Kaachan groups the checks into modules. A module runs when at least one of its rules is active at the detected level:
 
@@ -146,6 +146,7 @@ Kaachan groups the checks into modules. A module runs when at least one of its r
 | `structure-size` | `file-size-hint`, `file-too-large`, `folder-size-hint`, `folder-too-many-files` (domain axis: run without a level) |
 | `error-codes` | `error-code-missing-prefix` |
 | `shared-layer` | `shared-side-effects`, `shared-size` |
+| `slime-fw` | `slime-fw-imports-layer` |
 | `route-sunset` | `route-sunset-passed` |
 | `table-ownership` | `table-foreign-write`, `table-foreign-read`, `table-owner-duplicate`, `table-owner-undeclared` |
 | `app-layer` | `app-owns-store`, `app-owns-client`, `app-owns-logic`, `orchestrate-imports-app`, `app-size` |

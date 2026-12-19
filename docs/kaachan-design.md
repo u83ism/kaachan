@@ -193,7 +193,10 @@ Kaachan performs **cross-domain and cross-layer dependency direction checks** eq
 | Store access to tables owned by another domain | ORM model names in store code + `tables` in `slime.config.ts` | Lv6+ |
 | Domain imports `orchestrate/`; `orchestrate/` folders import each other or `app/` | Import graph analysis | Lv7+ |
 | Workflow must not directly import ORM | Import graph analysis | Lv4+ |
-| ORM operations outside `infrastructure/` prohibited | Import graph analysis | Lv9+ |
+| ORM operations outside `infrastructure/` prohibited (`slime-fw/` excepted) | Import graph analysis | Lv9+ |
+| `slime-fw/` imports layer code (anything under the source root outside `slime-fw/`) | Import graph analysis | Lv3+ |
+
+**`slime-fw/`**: without the Slime FW, its stand-ins (`json(...)`, `Result`, `withTransaction()`, `defer()`) live in `slime-fw/` at the top of the source root (decided in the theory repository 2026-12-19, 「ドキュメントレビュー記録」 3.4 K). It is not layer code: its file names are free (`layer-file-unknown` does not apply), it may import its own files and external packages including Hono and the ORM (so `orm-outside-infrastructure` skips it), and any layer may import it. A relative import from `slime-fw/` to anywhere else under the source root is reported as `slime-fw-imports-layer`. Imports through path aliases are not resolved.
 
 **Reading `slime.config.ts`**: Kaachan reads `domains` and `tables` statically from the default export and never executes the file. The default export may be an object literal, a wrapper call (`defineConfig({...})`), `satisfies` / `as`, or a variable in the same file, and every list must be an array of string literals. If the file cannot be read that way, the analysis stops with an error, because reading nothing would make every declared dependency look undeclared. `app/` and `orchestrate/` may import any domain regardless of the declaration.
 
@@ -222,12 +225,14 @@ Same structural risk as Fat Logic/Parse exists in `app/route.ts`. From Lv6, rout
 |---|---|---|
 | API route defined outside the `/api` group | `route-api-namespace` | Lv2 (hint) |
 | Route handler does more than HTTP I/O (calls store / logic / DB) | `route-handler-non-http` | Lv2 hint → Lv3 warning |
-| `app/route.ts` still contains route definitions | `app-route-defines-routes` | Lv6 (warning) |
+| `app/route.ts` still contains URLs other than the `/api` namespace and the `/` mount of domain routes | `app-route-defines-routes` | Lv6 (warning) |
 | `app/route.ts` is growing | `app-route-size` | Lv6 (warning) |
 | Route definition references a Workflow file that does not exist | `route-dead-target` | Lv6 (warning) |
 | Workflow file exists but is not referenced by any route | `workflow-unreachable` | Lv6 (hint) |
 | Domain folder has no `routes.ts` | `domain-missing-routes` | Lv6 (hint) |
 | Route has a `sunset` date that has passed | `route-sunset-passed` | Lv6 (warning) |
+
+`app-route-defines-routes` follows the routing policy (theory repository 2026-12-19, 「ドキュメントレビュー記録」 3.4 L): the parent mounts domain routes at `/` (`route('/', userRoutes)` in Hono, `use('/', userRouter)` in Express) and each domain's `routes.ts` holds its full URLs, so a parent-side mount path such as `route('/users', userRoutes)` is reported.
 
 `route-sunset-passed` compares the `sunset: "YYYY-MM-DD"` attribute of a route definition with today (`KaachanConfig.today`, the current local date by default).
 
