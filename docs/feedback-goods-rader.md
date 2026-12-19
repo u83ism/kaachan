@@ -46,6 +46,18 @@ Ideas (not decided):
 - Treat `app/` + `domains/<name>/` as the domain structure without requiring `shared/`.
 - When nothing is detected but `domains/` exists, report what is missing for Lv6 instead of Lv1.
 
+Resolved 2026-12-19 (Phase 42):
+
+- The theory repository dropped `shared/` from the Lv6 condition, and Kaachan followed: `app/` +
+  `domains/<name>/` is the domain structure. goods-rader is now detected as Lv6 with no empty folder.
+- With no level detected, `app/` or `domains/` makes the report list what Lv6 lacks
+  ("Missing for Lv6: …") instead of the flat Lv1 `route.ts`.
+- Starting at Lv7 is **not** resolved, and on purpose: in the theory Lv7 *is* the presence of
+  `orchestrate/`, so goods-rader is structurally Lv6 until it needs a coordinator. What it wants is
+  Lv7's strictness (`logic.test.ts` mandatory) ahead of the structure. Whether a project may declare a
+  strictness floor in `slime.config.ts` is a theory question, recorded as item J in the theory's
+  「ドキュメントレビュー記録」 3.4.
+
 ## Finding 2: Where do Slime FW stand-ins go without the FW?
 
 The theory says that with Hono or Express, the project writes its own equivalent of `json(...)`;
@@ -54,3 +66,25 @@ it does not say where. `Result`, `withTransaction()`, `defer()` and `json()` wer
 `fw/` is not a recognized layer location, so Kaachan does not check it — which is the desired
 behavior today, but nothing tells a reader that `fw/` is the FW's stand-in and not a hiding place
 for layer code.
+
+Open: recorded as item K in the theory's 「ドキュメントレビュー記録」 3.4. Once the theory names the
+place, Kaachan can recognize it and check it like `shared/` (no imports from domains or `app/`).
+
+## Finding 3: False positives hidden behind Finding 1
+
+Found 2026-12-19 by adding `shared/` to a copy of `src/server` so that the Lv6 checks ran:
+
+| Rule | Reported | Why it was wrong |
+|---|---|---|
+| `workflow-unreachable` | `domains/items/workflow.ts` is not imported by any route file | Route files were kept with `endsWith("route.ts")`, so each domain's `routes.ts` was skipped. Every Lv6+ project was affected |
+| `app-route-defines-routes` | `/api` and `/items` in `app/route.ts` | The routing policy keeps the `/api` namespace in `app/route.ts`, but every string starting with `/` was reported |
+
+Fixed 2026-12-19 (Phase 42): `routes.ts` counts as a route file, and the `/api` namespace
+(`basePath`, `route`, `group({ prefix })`) is not reported. The mount path `/items` in
+`basePath("/api").route("/items", itemRoutes)` is still reported: the policy says `app/route.ts` holds no
+URLs, but in Hono the parent normally owns the mount path. Recorded as item L in the theory's
+「ドキュメントレビュー記録」 3.4.
+
+Still reported after the fixes, not judged yet: `logic-size-warning` finds two non-intersecting type
+groups in `domains/items/logic.ts` (`itemsPlanBookmarkImport` and `itemsErrorOfBookmarkSource`), both
+with the `items` prefix.
