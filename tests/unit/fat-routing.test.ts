@@ -69,6 +69,16 @@ describe("fat-routing rule — unreachable workflow candidates", () => {
     // domains/order/workflow.ts is imported by app/route.ts — should NOT be flagged
     expect(hints.every((d) => !d.message.includes("domains/order/"))).toBe(true)
   })
+
+  it("treats a workflow imported by domains/*/routes.ts as reachable", async () => {
+    // lv6-domains-only: domains/user/routes.ts imports ./workflow.js
+    const result = await analyze(makeConfig(join(fixturesDir, "lv6-domains-only")))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const unreachable = result.value.diagnostics.filter((d) => d.ruleId === "workflow-unreachable")
+    expect(unreachable).toHaveLength(0)
+  })
 })
 
 describe("fat-routing rule — app/route.ts size", () => {

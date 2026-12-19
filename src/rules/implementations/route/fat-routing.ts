@@ -1,4 +1,4 @@
-import { join, resolve, dirname } from "node:path"
+import { join, resolve, dirname, basename } from "node:path"
 import { existsSync } from "node:fs"
 import { SyntaxKind } from "ts-morph"
 import { measureFile } from "../../../analysis/line-counter.js"
@@ -19,6 +19,11 @@ const normalizeSep = (p: string): string => p.replace(/\\/g, "/")
 const stripExtension = (p: string): string => p.replace(/\.(ts|js)$/, "")
 
 const isUrlPath = (s: string): boolean => /^\//.test(s)
+
+/** Route files: the flat or app/ `route.ts` and each domain's `routes.ts` */
+const ROUTE_FILE_NAMES: ReadonlySet<string> = new Set(["route.ts", "routes.ts"])
+
+const isRouteFile = (p: string): boolean => ROUTE_FILE_NAMES.has(basename(p))
 
 const collectImportedPaths = (
   context: RuleContext,
@@ -103,7 +108,7 @@ export const fatRoutingRule: Rule<Id> = {
     // Check 4: Unreachable domain workflow candidates
     const allRouteFiles = context.snapshot.sourceFiles
       .map((f) => f.absolutePath)
-      .filter((p) => p.endsWith("route.ts"))
+      .filter(isRouteFile)
 
     const importedPaths = collectImportedPaths(context, allRouteFiles)
 
