@@ -26,7 +26,7 @@ describe("findConnectedComponents", () => {
     ]
     const result = findConnectedComponents(entries)
     expect(result).toHaveLength(1)
-    expect(result[0]?.functions.sort()).toEqual(["fnA", "fnB", "fnC"])
+    expect([...(result[0]?.functions ?? [])].sort()).toEqual(["fnA", "fnB", "fnC"])
   })
 
   it("returns two groups when functions have no shared types", () => {
@@ -50,7 +50,7 @@ describe("findConnectedComponents", () => {
     ]
     const result = findConnectedComponents(entries)
     expect(result).toHaveLength(1)
-    expect(result[0]?.functions.sort()).toEqual(["fnA", "fnB", "fnC"])
+    expect([...(result[0]?.functions ?? [])].sort()).toEqual(["fnA", "fnB", "fnC"])
   })
 
   it("returns one group per isolated function when no types", () => {
@@ -80,7 +80,7 @@ describe("findConnectedComponents", () => {
     ]
     const result = findConnectedComponents(entries)
     expect(result).toHaveLength(1)
-    expect(result[0]?.types.sort()).toEqual(["TypeX", "TypeZ"])
+    expect([...(result[0]?.types ?? [])].sort()).toEqual(["TypeX", "TypeZ"])
   })
 })
 
