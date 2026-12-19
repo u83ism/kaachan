@@ -222,7 +222,7 @@ Exported: `analyze`, `scanProject`, `detectLevel`, `getRulesForLevel`, `register
   "main": "./dist/core/index.js",
   "bin": { "kaachan": "./dist/cli/index.js" },
   "dependencies": {
-    "@u83ism/architecture-rules": "file:../slime-architecture-rules",
+    "@u83ism/architecture-rules": "^0.2.0",
     "commander": "^12.0.0",
     "ts-morph": "^23.0.0",
     "typescript": "^5.4.0"
@@ -238,7 +238,7 @@ Exported: `analyze`, `scanProject`, `detectLevel`, `getRulesForLevel`, `register
 
 `@u83ism/architecture-rules` is the shared package that provides `ArchitectureLevel`, `Severity`, `LAYER_FILES`, `FOLDER_NAMES`, `FOLDER_PATTERNS`, `LEVEL_DEFINITIONS`, `RULE_CATALOG`, and related types/constants. Kaachan imports from it rather than defining these locally.
 
-The package is consumed via `file:` from the sibling `slime-architecture-rules` checkout (npm installs it as a symlink), so unpublished changes are picked up without an npm release. Its `main` points to `dist/`, which is gitignored there: run `npm run build` in `slime-architecture-rules` after changing it.
+The package is installed from npm. To try unpublished changes of the shared package, build it (`npm run build` in `slime-architecture-rules`; its `dist/` is gitignored) and link it temporarily with `npm link ../slime-architecture-rules`; run `npm install` to return to the published version. A release of Kaachan depends only on published versions. Because npm's caret range excludes the next minor version in 0.x (`^0.2.0` does not accept 0.3.0), raising the shared package's minor version needs a dependency update and a new minor version of Kaachan.
 
 ---
 
@@ -912,7 +912,7 @@ Follows the theory repository's `f4ce1fc` (2026-11-04), which added `RECOGNIZED_
 
 ### Phase 40 — Domain axis checks (file and folder size, level-independent) ✅
 
-Follows the theory repository's `b7a4a72` (2026-12-17, shared package 0.3.0), which split `RuleDefinition` into the layer axis and the domain axis (`axis: "domain"`, one severity from Lv1) and added `getLevelIndependentSeverity`. The design is in 「ドメイン整理 設計方針」 and the section "ドメインの軸の検査" of 「Kaachan設計仕様」.
+Follows the theory repository's `b7a4a72` (2026-12-17, published as shared package 0.2.0), which split `RuleDefinition` into the layer axis and the domain axis (`axis: "domain"`, one severity from Lv1) and added `getLevelIndependentSeverity`. The design is in 「ドメイン整理 設計方針」 and the section "ドメインの軸の検査" of 「Kaachan設計仕様」.
 
 | Rule | Module | Detection |
 |---|---|---|

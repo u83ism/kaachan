@@ -26,7 +26,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@u83ism/architecture-rules": "file:../slime-architecture-rules",
+    "@u83ism/architecture-rules": "^0.2.0",
     "commander": "^12.0.0",
     "ts-morph": "^23.0.0",
     "typescript": "^5.4.0"
@@ -46,5 +46,14 @@
     "static-analysis",
     "typescript"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "author": "ゆうやみ",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/u83ism/kaachan.git"
+  },
+  "homepage": "https://github.com/u83ism/kaachan#readme",
+  "bugs": {
+    "url": "https://github.com/u83ism/kaachan/issues"
+  }
 }
