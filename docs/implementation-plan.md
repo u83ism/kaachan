@@ -31,12 +31,19 @@ kaachan/
 │   │   ├── registry.ts                 # rule registration + level filtering
 │   │   ├── runner.ts                   # executes rules, collects results
 │   │   ├── index.ts                    # barrel export
-│   │   └── implementations/
-│   │       ├── fat-logic.ts            # Fat Logic (lines + prefix + type graph)
-│   │       ├── fat-workflow.ts         # Fat Workflow (lines only)
-│   │       ├── fat-parse.ts            # Fat Parse (lines + parse/ folder support, sharing OK)
-│   │       ├── workflow-throws.ts      # Workflow new Error() direct throw detection
-│   │       └── slime-config-hint.ts    # slime.config.ts absence hint (Lv5+)
+│   │   └── implementations/          # rule modules, one folder per layer they check (Phase 41)
+│   │       ├── layer-file-names.ts     # file names in layer locations (all levels)
+│   │       ├── structure-size.ts       # domain axis: file and folder sizes (runs without a level)
+│   │       ├── route/                  # route-*, fat-routing
+│   │       ├── workflow/               # fat-workflow, workflow-*
+│   │       ├── parse/                  # fat-parse, parse-violations
+│   │       ├── store/                  # repo-*, store-*
+│   │       ├── logic/                  # fat-logic, logic-*
+│   │       ├── domains/                # dependency direction, tables, error codes, domain hints, client ACL, folder names, slime.config.ts hint
+│   │       ├── app/                    # app-layer, shared-layer
+│   │       ├── orchestrate/            # orchestrate-boundary, transactions, cross-folder-concerns, events-validation
+│   │       ├── ports/                  # infrastructure-boundary, ports-adapters
+│   │       └── cqrs/                   # cqrs-enforcement, cqrs-sides
 │   ├── analysis/
 │   │   ├── line-counter.ts             # ts-morph line/function counting
 │   │   ├── prefix-checker.ts           # domain prefix extraction + mixing detect
@@ -922,6 +929,15 @@ Follows the theory repository's `b7a4a72` (2026-12-17, shared package 0.3.0), wh
 - **Changed files only** (decided 2026-12-17): `KaachanConfig.changedFiles` limits the two hints. The CLI fills it from `git diff --name-only --relative HEAD` and `git ls-files --others --exclude-standard` (`src/cli/changed-files.ts`); outside a git work tree it stays undefined and the hints are shown everywhere. `--all-hints` skips git
 - **Checked against emoji-rogue** (`scripts/check-structure.ts`, thresholds 150/200 and 10/15 set in `kaachan.config.json`, its exceptions converted to the new formats): the same 59 hints with all hints shown, the same 64 findings (4 files and 1 folder over the limit) with the exceptions removed, and the same 5 hints with changed files in a git work tree. Its audit drift hint (lines changed since the last structure audit) is not part of Phase 40: the theory moved the audit trigger to "before a release"
 - Not done: the growth of an allowed file after it was allowed (「ドメイン整理 設計方針」 7, unverified there)
+
+### Phase 41 — Rule modules split into layer folders ✅
+
+Running Kaachan on itself (2026-12-19) reported `folder-too-many-files` for `src/rules/implementations/` (37 files, limit 15). Decided by the user: split by the name of the layer or folder each module checks (Slime Architecture vocabulary), rather than by level bands (a rule's starting level can move in the theory, as in Phase 38) or keeping the folder flat with a reason.
+
+- `route/` (4), `workflow/` (3), `parse/` (2), `store/` (4), `logic/` (5), `domains/` (7), `app/` (2, `app/` and `shared/`), `orchestrate/` (4, including events), `ports/` (2), `cqrs/` (2). `layer-file-names` and `structure-size` check every level and stay directly in `implementations/`
+- Only the files moved: module IDs, rule IDs and behavior are unchanged. `tests/unit/` stays flat (tests reach the modules through the registry)
+- The earlier phase notes keep the old paths (`src/rules/implementations/<module>.ts`) as history
+- Kaachan on itself now reports only `file-size-hint` for `cqrs/cqrs-enforcement.ts` (224 lines)
 
 ---
 
