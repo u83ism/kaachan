@@ -50,6 +50,22 @@ const isApiNamespace = (literal: StringLiteral): boolean => {
   return opensGroup(parent)
 }
 
+/** Calls that mount a router under a path: Hono's `route('/', userRoutes)`, Express's `use('/', userRouter)` */
+const MOUNT_CALL_NAMES: ReadonlySet<string> = new Set(["route", "use"])
+
+/**
+ * The routing policy mounts domain routes at `/` and keeps every domain URL in the domain's routes.ts,
+ * so the `/` passed as the first argument of a mount call is not a route definition.
+ * A parent-side mount path such as `route('/users', userRoutes)` is still reported
+ */
+const isRootMount = (literal: StringLiteral): boolean => {
+  if (literal.getLiteralValue() !== "/") return false
+  const call = literal.getParent()
+  if (!Node.isCallExpression(call) || call.getArguments()[0] !== literal) return false
+  const callee = call.getExpression()
+  return Node.isPropertyAccessExpression(callee) && MOUNT_CALL_NAMES.has(callee.getName())
+}
+
 const collectImportedPaths = (
   context: RuleContext,
   routeFiles: readonly string[],
@@ -104,7 +120,7 @@ export const fatRoutingRule: Rule<Id> = {
     // Check 2: URL string literals in app/route.ts (route definitions that should live in domains)
     const urlLiterals = routeSourceFile
       .getDescendantsOfKind(SyntaxKind.StringLiteral)
-      .filter((node) => isUrlPath(node.getLiteralValue()) && !isApiNamespace(node))
+      .filter((node) => isUrlPath(node.getLiteralValue()) && !isApiNamespace(node) && !isRootMount(node))
     if (urlLiterals.length > 0) {
       diagnostics.push({
         ruleId: "app-route-defines-routes",

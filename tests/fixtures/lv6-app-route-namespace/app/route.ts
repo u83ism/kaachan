@@ -11,3 +11,6 @@ export const apiRoutes = router.basePath("/api").route("/users", userRoutes)
 
 // Group form
 export const registerRoutes = (): void => router.group({ prefix: "/api" }, () => {})
+
+// The routing policy: mount domain routes at "/" and keep their URLs in domains/*/routes.ts
+export const rootMounted = router.basePath("/api").route("/", userRoutes)

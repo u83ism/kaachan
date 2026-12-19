@@ -182,8 +182,8 @@ describe("fat-routing rule — activation", () => {
 })
 
 describe("fat-routing rule — /api namespace in app/route.ts", () => {
-  it("does not count the /api namespace as a route definition", async () => {
-    // basePath("/api") stays in app/route.ts by design; the "/users" mount is still reported
+  it("does not count the /api namespace or a mount at / as a route definition", async () => {
+    // basePath("/api") and route("/", userRoutes) stay in app/route.ts by design; the "/users" mount is still reported
     const result = await analyze(makeConfig(join(fixturesDir, "lv6-app-route-namespace")))
     expect(result.ok).toBe(true)
     if (!result.ok) return
