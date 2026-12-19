@@ -69,6 +69,7 @@ export const analyze = async (
     value: {
       level: levelResult.level,
       levelEvidence: levelResult.evidence,
+      nextLevel: levelResult.nextLevel,
       missingForNext: levelResult.missingForNext,
       diagnostics: diagnostics.value,
     },

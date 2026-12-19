@@ -83,6 +83,21 @@ describe("detectLevel", () => {
     expect(result.level).toBeNull()
     expect(result.evidence).toHaveLength(0)
     expect(result.missingForNext).toEqual(["route.ts"])
+    expect(result.nextLevel).toBe(1)
+  })
+
+  it("lists what Lv6 lacks when app/ or domains/ exists without the full domain structure", () => {
+    const appAndDomain: ProjectSnapshot = { ...base, hasAppFolder: true, domainFolders: [userDomain()] }
+    const result = detectLevel(appAndDomain)
+    expect(result.level).toBeNull()
+    expect(result.nextLevel).toBe(6)
+    expect(result.missingForNext).toEqual(["shared/"])
+  })
+
+  it("lists what Lv6 lacks when only domains/ exists", () => {
+    const result = detectLevel({ ...base, domainFolders: [userDomain()] })
+    expect(result.nextLevel).toBe(6)
+    expect(result.missingForNext).toEqual(["app/", "shared/"])
   })
 
   it("returns Lv2", () => {

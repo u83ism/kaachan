@@ -49,6 +49,8 @@ export interface KaachanConfig {
 export interface AnalysisResult {
   readonly level: ArchitectureLevel | null
   readonly levelEvidence: readonly string[]
+  /** The level `missingForNext` is for; null at Lv10 */
+  readonly nextLevel: ArchitectureLevel | null
   readonly missingForNext: readonly string[]
   readonly diagnostics: readonly Diagnostic[]
 }
