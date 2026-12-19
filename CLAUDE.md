@@ -14,6 +14,9 @@ Theory source of truth: https://github.com/u83ism/slime-architecture-rules (`doc
 ## Code Style
 See `.claude/rules/code-style.md`.
 
+## Commit Messages
+English, Gitmoji-prefixed — see `.claude/rules/commits.md`.
+
 ## Communication
 - Always respond in the same language as the user's input.
 - Code, comments, and documentation must remain in English regardless of the conversation language.
