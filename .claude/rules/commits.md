@@ -6,8 +6,8 @@ Japanese default; the Gitmoji prefix is shared with the maintainer's other repos
 - Written in English, as an imperative sentence starting with a lower-case verb
   (e.g. `🐛 run the CLI from built dist/ so a file: install starts on Windows`).
 - Must start with one or more Gitmoji.
-- Format: `<emoji(s)> <one-line summary>`. Add a blank line and body text if more detail is needed.
-  (Older commits have one or two spaces after the emoji; either is accepted.)
+- Format: `<emoji(s)> <one-line summary>`, with exactly one space after the emoji. Add a blank line and
+  body text if more detail is needed. (Some older commits have two spaces; do not copy them.)
 - `🧑‍💻` is reserved for changes to `.claude/` (rules, skills, dev-environment config) — keep these commits
   separate from source-code commits even when done in the same session.
 - One commit per logical unit of work. Structure multi-commit changes so every intermediate commit still
