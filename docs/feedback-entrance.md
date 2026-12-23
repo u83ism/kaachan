@@ -11,7 +11,7 @@ src/
   main.ts      # entry point
   route.ts     # /api/auth/* (handed to Better Auth), /.well-known/*, /sign-in, /account
   auth.ts      # the Better Auth instance (configuration only)
-  pages.ts     # HTML of the two screens
+  pages.ts     # HTML of the screens
   config.ts    # reads the environment variables
 ```
 
@@ -43,6 +43,18 @@ From Lv2, these are reported as API routes outside `/api` (hint):
 | `/sign-in`, `/account` | Screens returning HTML, not API routes |
 
 `/health` is not reported.
+
+## Finding 4: Use cases written as library hooks are invisible to the levels
+
+Added 2026-12-24. Registration, account linking and password recovery were added, and the project stays at
+Lv1 with no issues. The new steps live in Better Auth hooks (`auth.ts`) and in a Better Auth plugin
+endpoint (`set-password-after-sso.ts`), not in `workflow.ts`. This was chosen for safety: endpoints inside
+Better Auth get its origin check and rate limiting, which a separate Hono route would have to rebuild.
+`set-password-after-sso.ts` mixes HTTP input, a rule (`isJustSignedInWithSso`) and database access in one
+file, which the rules would normally split.
+
+Open question for the theory: is code that plugs into a library's own pipeline outside the levels, or
+should its rules still be moved out to `logic.ts`?
 
 ## Not yet examined
 
