@@ -56,6 +56,14 @@ file, which the rules would normally split.
 Open question for the theory: is code that plugs into a library's own pipeline outside the levels, or
 should its rules still be moved out to `logic.ts`?
 
+## Finding 5: `layer-file-typo` reports `mail.ts` as a misspelling of `main.ts`
+
+Added 2026-12-24. At Lv1, a project that has both `src/main.ts` and `src/mail.ts` gets a warning on `mail.ts`
+("looks like a misspelling of main.ts"), with advice to rename it to `main.ts`. `mail.ts` holds the mail
+texts and the sender, and `main.ts` already exists, so the rename is not possible. The file was left as is.
+
+Suggestion, not tried: skip the check when the suggested file already exists in the same folder.
+
 ## Not yet examined
 
 Better Auth reads and writes its own tables, outside `store.ts`. How this fits the Lv4+ rule that keeps
