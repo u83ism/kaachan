@@ -84,6 +84,13 @@ describe("structure-size — files", () => {
     expect(diagnostics[0]?.message).toBe("File has 201 lines (limit 200)")
   })
 
+  it("does not count the newline that ends the file as a line", async () => {
+    const root = makeProject({ "src/a.ts": `${lines(300)}\n`, "src/b.ts": `${lines(301)}\n` })
+    const diagnostics = await run(root, { changedFiles: [] })
+    expect(summary(root, diagnostics)).toEqual(["error file-too-large src/b.ts"])
+    expect(diagnostics[0]?.message).toBe("File has 301 lines (limit 300)")
+  })
+
   it("does not count test files", async () => {
     const root = makeProject({ "src/a.test.ts": lines(400), "src/b.spec.tsx": lines(400) })
     expect(await run(root)).toEqual([])

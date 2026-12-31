@@ -156,7 +156,7 @@ With neither `route.ts` nor a domain structure, the level is `null` ("No Slime A
 | `logic/` file > 300 lines OR prefix mixing unresolved | error |
 
 ### fat-logic (activates Lv5)
-1. **Line/function count** — via ts-morph `getEndLineNumber()` + function node count
+1. **Line/function count** — lines via `countLines` (`src/analysis/line-counter.ts`) + function node count via ts-morph
 2. **Domain prefix mixing** — extract camelCase prefix from each exported function; if >1 distinct prefix in same file → warning listing conflicts
 3. **Type dependency graph** — build `functionName → Set<TypeName>` via ts-morph TypeReference nodes; run union-find connected-components; if ≥2 disconnected groups → warning with group details
 
@@ -922,7 +922,7 @@ Follows the theory repository's `b7a4a72` (2026-12-17, published as shared packa
 | `folder-too-many-files` | `structure-size` | A folder with more than `folderMaxFiles` (default 15) source files |
 
 - **Without a level**: `analyze` no longer skips the rules when no level is detected. `RuleContext.level` is `ArchitectureLevel | null`; `severityAt` uses `getLevelIndependentSeverity` for null, so only domain axis modules run. `workflow-throws` (the only module reading the level) returns nothing for null
-- **Scope**: `.ts` / `.tsx` files under the source root, `*.d.ts` and test files (`*.test.ts(x)`, `*.spec.ts(x)`) left out; `node_modules`, `dist` and dot folders are skipped. Lines are counted as `text.split("\n").length` (the same count as `getEndLineNumber` of the Fat rules). The scan is in `src/analysis/source-folders.ts`; `snapshot.sourceFiles` (`.ts` only, from the project root) is unchanged
+- **Scope**: `.ts` / `.tsx` files under the source root, `*.d.ts` and test files (`*.test.ts(x)`, `*.spec.ts(x)`) left out; `node_modules`, `dist` and dot folders are skipped. Lines are counted by `countLines` (`src/analysis/line-counter.ts`), shared with the Fat rules; the newline that ends the file is not counted as another line (since Phase 44). The scan is in `src/analysis/source-folders.ts`; `snapshot.sourceFiles` (`.ts` only, from the project root) is unchanged
 - **Layer files**: while a level is detected, `layerFiles.workflow` / `parse` / `logic` and `app/route.ts` are left out of the file checks (they follow the Fat rules and `app-route-size`). Without a level they are checked like any file
 - **Thresholds**: `KaachanConfig.domainThresholds` (defaults `DEFAULT_DOMAIN_THRESHOLDS`). The CLI reads `kaachan.config.json` (`{ "thresholds": { ... } }`, `src/core/kaachan-config.ts`); unknown keys, non-positive values and a guideline above its limit are errors (exit 1)
 - **Reasoned exceptions** (decided 2026-12-17): a file is allowed by `kaachan-allow file-too-large: <reason>` in its leading comments (`src/analysis/allow-comment.ts`), which also silences the guideline hint. A folder is allowed by `kaachan-exceptions.json` (`{ "folders": { "src/game": "<reason>" } }`, `src/core/structure-exceptions.ts`), read by `analyze` into `RuleContext.structureExceptions`; an invalid file fails the analysis. An empty reason allows nothing and the finding says so in `details`. A `"//"` key is allowed in both JSON files as a note
@@ -955,6 +955,12 @@ Follows the theory repository's decisions of 2026-12-19 on the goods-rader feedb
 - New module `slime-fw` (`src/rules/implementations/slime-fw.ts`) reports `slime-fw-imports-layer` (Lv3+ warning): a file in `slime-fw/` (`FOLDER_NAMES.SLIME_FW`) whose relative import resolves under the source root but outside `slime-fw/`. Imports inside `slime-fw/` and of external packages are allowed. Type-only imports count. Path aliases are not resolved
 - `slime-fw/` is not layer code: `layer-file-names` already skips it (no `RECOGNIZED_FILES` location matches), and `orm-outside-infrastructure` now skips it, because the theory lets `slime-fw/` import the ORM (`withTransaction()`)
 - `app-route-defines-routes` no longer reports `/` as the first argument of a mount call (`route('/', ...)`, `use('/', ...)`). Mount paths such as `route('/items', ...)` are still reported, now by decision rather than as an open question
+
+### Phase 44 — Line count and the size of an exception ✅
+
+From issues #3 and #1:
+
+- **Line count**: a file that ends with a newline was counted one line too long, so a file of exactly `fileMaxLines` lines was an error. `countLines` leaves the last newline out, and `measureFile` uses it too, so every line count (the Fat rules, `app-route-size`, the App and shared layers, `domain-folder-thin`) follows `wc -l`. The limits loosen by one line for such files; `domain-folder-thin` can newly hint at a domain just above 50 lines
 
 ---
 

@@ -52,6 +52,6 @@ describe("shared-layer rule", () => {
     const diags = (await diagnosticsOf("lv6-structure", "shared-layer")).filter((d) => d.ruleId === "shared-size")
     expect(diags).toHaveLength(1)
     expect(diags[0]?.severity).toBe("warning")
-    expect(diags[0]?.message).toMatch(/shared[\\/]store\.ts is too large \(512 lines\)/)
+    expect(diags[0]?.message).toMatch(/shared[\\/]store\.ts is too large \(511 lines\)/)
   })
 })

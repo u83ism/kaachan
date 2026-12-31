@@ -177,7 +177,7 @@ describe("app-layer rule — App layer size", () => {
     const sizes = result.value.diagnostics.filter((d) => d.ruleId === "app-size")
     expect(sizes).toHaveLength(1)
     expect(sizes[0]?.severity).toBe("warning")
-    expect(sizes[0]?.message).toMatch(/app[\\/]workflow\.ts is too large \(512 lines\)/)
+    expect(sizes[0]?.message).toMatch(/app[\\/]workflow\.ts is too large \(511 lines\)/)
   })
 
   it("leaves app/route.ts to app-route-size", async () => {

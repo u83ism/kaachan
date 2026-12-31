@@ -7,12 +7,15 @@ export interface FileMetrics {
   readonly functionCount: number
 }
 
+/** Lines of the text; the newline that ends the last line does not start another one (as `wc -l` counts) */
+export const countLines = (text: string): number => text.replace(/\n$/, "").split("\n").length
+
 export const measureFile = (morphProject: Project, filePath: string): Result<FileMetrics> => {
   try {
     const sourceFile =
       morphProject.getSourceFile(filePath) ?? morphProject.addSourceFileAtPath(filePath)
 
-    const lineCount = sourceFile.getEndLineNumber()
+    const lineCount = countLines(sourceFile.getFullText())
 
     const declarationCount = sourceFile.getFunctions().length
     const arrowCount = sourceFile

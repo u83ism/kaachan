@@ -72,6 +72,8 @@ The file and folder size checks (`file-size-hint`, `file-too-large`, `folder-siz
 | `folder-size-hint` | a folder over 10 source files | hint, only for folders that directly hold a file being changed |
 | `folder-too-many-files` | a folder over 15 source files | error |
 
+A newline at the end of a file does not count as another line, so the numbers match `wc -l`.
+
 "Being changed" means uncommitted changes against `HEAD` and untracked files, read from git. Outside a git work tree, or with `--all-hints`, the hints are shown everywhere.
 
 The thresholds can be changed in `kaachan.config.json` in the project root (every key is optional; unknown keys are errors):

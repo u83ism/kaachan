@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join, normalize, relative } from "node:path"
 import { LAYER_FILES, FOLDER_NAMES } from "@u83ism/architecture-rules"
 import { findAllowMarker, type AllowMarker } from "../../analysis/allow-comment.js"
+import { countLines } from "../../analysis/line-counter.js"
 import { isTestFileName, listSourceFolders, type SourceFolder } from "../../analysis/source-folders.js"
 import { normalizeFolderKey, STRUCTURE_EXCEPTIONS_FILE } from "../../core/structure-exceptions.js"
 import { DEFAULT_DOMAIN_THRESHOLDS, type DomainThresholds } from "../../types/config.js"
@@ -49,7 +50,7 @@ const checkFile = (
   showHint: boolean,
 ): readonly Finding<Id>[] => {
   const text = readFileSync(filePath, "utf8")
-  const lineCount = text.split("\n").length
+  const lineCount = countLines(text)
   if (lineCount <= thresholds.fileHintLines) return []
   const marker = findAllowMarker(text, FILE_ALLOW_RULE)
   if (marker.kind === "reason") return []

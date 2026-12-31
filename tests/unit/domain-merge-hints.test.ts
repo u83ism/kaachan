@@ -46,7 +46,7 @@ describe("domain-merge-hints rule — domain-pair-coordinated", () => {
 describe("domain-merge-hints rule — domain-folder-thin", () => {
   it("hints at a domain with fewer than 50 lines of non-test code", async () => {
     const diags = (await diagnosticsOf("lv6-merge-hints")).filter((d) => d.ruleId === "domain-folder-thin")
-    expect(diags.map((d) => `${d.severity}: ${d.message}`)).toEqual(["hint: domains/order/ has only 2 lines of code"])
+    expect(diags.map((d) => `${d.severity}: ${d.message}`)).toEqual(["hint: domains/order/ has only 1 lines of code"])
   })
 
   it("is not active below Lv6", async () => {
