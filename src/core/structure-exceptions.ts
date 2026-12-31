@@ -1,7 +1,7 @@
 import { join } from "node:path"
-import type { StructureExceptions } from "../types/exceptions.js"
+import type { FolderException, StructureExceptions } from "../types/exceptions.js"
 import type { Result } from "../types/index.js"
-import { isJsonObject, parseJsonObject, readOptionalText, unknownKeys, type JsonObject } from "./json-file.js"
+import { isJsonObject, isPositiveInteger, parseJsonObject, readOptionalText, unknownKeys, type JsonObject } from "./json-file.js"
 
 export const STRUCTURE_EXCEPTIONS_FILE = "kaachan-exceptions.json"
 
@@ -11,20 +11,35 @@ const EMPTY: StructureExceptions = { folders: {} }
 export const normalizeFolderKey = (folder: string): string =>
   folder.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "")
 
-const parseFolders = (value: unknown): Result<Readonly<Record<string, string>>> => {
+const folderError = (folder: string, problem: string): Result<FolderException> => ({
+  ok: false,
+  error: `${STRUCTURE_EXCEPTIONS_FILE}: "${folder}" ${problem}`,
+})
+
+/** A string is the 0.1.0 format (a reason alone). It is read, so that the rule can report it per folder */
+const parseFolder = (folder: string, value: unknown): Result<FolderException> => {
+  if (typeof value === "string") return { ok: true, value: { reason: value } }
+  if (!isJsonObject(value)) return folderError(folder, `must be { "maxFiles": <number>, "reason": "<reason>" }`)
+  const unknown = unknownKeys(value, ["maxFiles", "reason"])
+  if (unknown.length > 0) return folderError(folder, `has unknown key ${unknown.map((k) => `"${k}"`).join(", ")}`)
+  const { maxFiles, reason } = value
+  if (typeof reason !== "string") return folderError(folder, `must have a string "reason"`)
+  if (maxFiles === undefined) return { ok: true, value: { reason } }
+  return isPositiveInteger(maxFiles)
+    ? { ok: true, value: { reason, maxFiles } }
+    : folderError(folder, `must have a positive integer "maxFiles"`)
+}
+
+const parseFolders = (value: unknown): Result<StructureExceptions["folders"]> => {
   if (value === undefined) return { ok: true, value: {} }
   if (!isJsonObject(value)) return { ok: false, error: `${STRUCTURE_EXCEPTIONS_FILE}: "folders" must be an object` }
-  const notString = Object.entries(value).filter(([, reason]) => typeof reason !== "string")
-  if (notString.length > 0) {
-    return {
-      ok: false,
-      error: `${STRUCTURE_EXCEPTIONS_FILE}: the reason of ${notString.map(([k]) => `"${k}"`).join(", ")} must be a string`,
-    }
-  }
-  const entries = Object.entries(value).flatMap(([folder, reason]) =>
-    typeof reason === "string" ? [[normalizeFolderKey(folder), reason] as const] : [],
-  )
-  return { ok: true, value: Object.fromEntries(entries) }
+  return Object.entries(value).reduce<Result<StructureExceptions["folders"]>>((folders, [folder, entry]) => {
+    if (!folders.ok) return folders
+    const exception = parseFolder(folder, entry)
+    return exception.ok
+      ? { ok: true, value: { ...folders.value, [normalizeFolderKey(folder)]: exception.value } }
+      : exception
+  }, { ok: true, value: {} })
 }
 
 const parseExceptionsObject = (object: JsonObject): Result<StructureExceptions> => {
@@ -36,7 +51,7 @@ const parseExceptionsObject = (object: JsonObject): Result<StructureExceptions> 
   return folders.ok ? { ok: true, value: { folders: folders.value } } : folders
 }
 
-/** Parse the text of `kaachan-exceptions.json`: `{ "folders": { "src/game": "<reason>" } }` */
+/** Parse the text of `kaachan-exceptions.json`: `{ "folders": { "src/game": { "maxFiles": 18, "reason": "<reason>" } } }` */
 export const parseStructureExceptions = (text: string): Result<StructureExceptions> => {
   const object = parseJsonObject(text, STRUCTURE_EXCEPTIONS_FILE)
   return object.ok ? parseExceptionsObject(object.value) : object

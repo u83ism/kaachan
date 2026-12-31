@@ -6,6 +6,9 @@ export type JsonObject = Readonly<Record<string, unknown>>
 export const isJsonObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
+export const isPositiveInteger = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value > 0
+
 /** Parse JSON text that must hold an object; `fileName` names the file in the error */
 export const parseJsonObject = (text: string, fileName: string): Result<JsonObject> => {
   try {

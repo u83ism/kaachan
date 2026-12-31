@@ -1,11 +1,13 @@
 /**
- * Reasons recorded in a file's leading comments: `// kaachan-allow <rule-id>: <reason>`.
- * A reason is human-approved by contract; an empty reason does not allow anything.
+ * Exceptions recorded in a file's leading comments: `// kaachan-allow <rule-id> max=<lines>: <reason>`.
+ * The reason and the max are human-approved by contract; a marker without either does not allow anything.
  */
 export type AllowMarker =
   | { readonly kind: "none" }
-  | { readonly kind: "empty" }
-  | { readonly kind: "reason"; readonly reason: string }
+  | { readonly kind: "no-reason" }
+  | { readonly kind: "no-max" }
+  | { readonly kind: "invalid-max"; readonly text: string }
+  | { readonly kind: "allowed"; readonly max: number; readonly reason: string }
 
 const LINE_COMMENT = /^\/\/[^\n]*/
 const BLOCK_COMMENT = /^\/\*[\s\S]*?\*\//
@@ -28,13 +30,23 @@ const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\
 /** `/* reason *\/` and ` * reason` lines lose their comment syntax */
 const cleanReason = (raw: string): string => raw.replace(/\*\/\s*$/, "").trim()
 
-/** The `kaachan-allow <ruleId>:` marker in the file's leading comments */
+const MAX = /^max=([1-9]\d*)$/
+
+const toMarker = (parameters: string, reason: string): AllowMarker => {
+  if (reason === "") return { kind: "no-reason" }
+  if (parameters === "") return { kind: "no-max" }
+  const max = MAX.exec(parameters)?.[1]
+  return max === undefined
+    ? { kind: "invalid-max", text: parameters }
+    : { kind: "allowed", max: Number(max), reason }
+}
+
+/** The `kaachan-allow <ruleId> max=<lines>:` marker in the file's leading comments */
 export const findAllowMarker = (text: string, ruleId: string): AllowMarker => {
-  const pattern = new RegExp(`kaachan-allow\\s+${escapeRegExp(ruleId)}:([^\\n]*)`)
+  const pattern = new RegExp(`kaachan-allow\\s+${escapeRegExp(ruleId)}(|[ \\t][^:\\n]*):([^\\n]*)`)
   const match = leadingComments(text)
     .map((c) => pattern.exec(c))
     .find((m): m is RegExpExecArray => m !== null)
   if (match === undefined) return { kind: "none" }
-  const reason = cleanReason(match[1] ?? "")
-  return reason === "" ? { kind: "empty" } : { kind: "reason", reason }
+  return toMarker((match[1] ?? "").trim(), cleanReason(match[2] ?? ""))
 }

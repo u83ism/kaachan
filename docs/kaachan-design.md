@@ -65,7 +65,7 @@ Kaachan's checks fall on two axes (「ドメイン整理 設計方針」 in the 
 - The guideline Hints are shown only for the files being changed (and the folders directly holding them): shown for every file, they became 40+ lines nobody read
 - The Fat rules are the layer-file specialization of these checks: layer files with their own size check are left out while a level is detected, so no file gets two size findings and the promotion steps (Warning while one file, Error after the folder promotion) are kept
 - The thresholds can be changed in `kaachan.config.json`
-- A file or folder may stay over the limit only with a human-approved reason: `// kaachan-allow file-too-large: <reason>` in the file's leading comments, or the folder in `kaachan-exceptions.json`. The AI never writes the reason; it proposes a split and keeping it as is. An empty reason allows nothing. This is per violation, unlike `--disable-rule`
+- A file or folder may stay over the limit only with a human-approved reason and size: `// kaachan-allow file-too-large max=<lines>: <reason>` in the file's leading comments, or the folder with `maxFiles` and `reason` in `kaachan-exceptions.json`. The AI never writes the reason, or records or raises the size; it proposes a split and keeping it as is. An empty reason or a missing size allows nothing, and growing past the size brings the finding back: allowed files and folders kept growing unnoticed in two projects. This is per violation, unlike `--disable-rule`
 
 ---
 

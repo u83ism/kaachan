@@ -103,10 +103,38 @@ describe("structure-size — files", () => {
 
   it("allows a file whose leading comment records a reason, hint included", async () => {
     const root = makeProject({
-      "src/a.ts": lines(400, "// kaachan-allow file-too-large: the event table stays in one place"),
-      "src/b.ts": lines(250, "/* kaachan-allow file-too-large: generated table */"),
+      "src/a.ts": lines(400, "// kaachan-allow file-too-large max=400: the event table stays in one place"),
+      "src/b.ts": lines(250, "/* kaachan-allow file-too-large max=250: generated table */"),
     })
     expect(await run(root)).toEqual([])
+  })
+
+  it("reports an allowed file again when it grows past its max", async () => {
+    const root = makeProject({ "src/a.ts": lines(401, "// kaachan-allow file-too-large max=400: event table") })
+    const diagnostics = await run(root)
+    expect(summary(root, diagnostics)).toEqual(["error file-too-large src/a.ts"])
+    expect(diagnostics[0]?.details).toEqual([
+      "It was allowed up to 400 lines and has grown past that (reason: event table)",
+    ])
+    expect(diagnostics[0]?.suggestion).toContain("max=401:")
+  })
+
+  it("does not allow a file whose comment has no max or an invalid one", async () => {
+    const root = makeProject({
+      "src/a.ts": lines(400, "// kaachan-allow file-too-large: event table"),
+      "src/b.ts": lines(400, "// kaachan-allow file-too-large max=lots: event table"),
+    })
+    const diagnostics = await run(root)
+    expect(summary(root, diagnostics)).toEqual(["error file-too-large src/a.ts", "error file-too-large src/b.ts"])
+    expect(diagnostics[0]?.details?.[0]).toContain("has no max")
+    expect(diagnostics[1]?.details?.[0]).toContain('"max=lots"')
+  })
+
+  it("suggests a max that still allows the file once the comment line is added", async () => {
+    const body = lines(400)
+    const suggestion = (await run(makeProject({ "src/a.ts": body })))[0]?.suggestion ?? ""
+    const comment = /\/\/ kaachan-allow [^<]*/.exec(suggestion)?.[0]
+    expect(await run(makeProject({ "src/a.ts": `${comment}event table\n${body}` }))).toEqual([])
   })
 
   it("does not allow a file whose comment has no reason", async () => {
@@ -171,11 +199,29 @@ describe("structure-size — folders", () => {
     const root = makeProject({
       ...manyFiles("src/many", 16),
       ...manyFiles("src/empty", 16),
-      "kaachan-exceptions.json": JSON.stringify({ folders: { "src/many": "one entry point per command", "src/empty": " " } }),
+      "kaachan-exceptions.json": JSON.stringify({ folders: { "src/many": { maxFiles: 16, reason: "one entry point per command" }, "src/empty": { maxFiles: 16, reason: " " } } }),
     })
     const diagnostics = await run(root)
     expect(summary(root, diagnostics)).toEqual(["error folder-too-many-files src/empty"])
     expect(diagnostics[0]?.details?.[0]).toContain("has no reason")
+  })
+
+  it("reports a folder that grew past its maxFiles, or whose entry has none", async () => {
+    const root = makeProject({
+      ...manyFiles("src/grown", 17),
+      ...manyFiles("src/old", 16),
+      "kaachan-exceptions.json": JSON.stringify({
+        folders: { "src/grown": { maxFiles: 16, reason: "commands" }, "src/old": "the 0.1.0 format" },
+      }),
+    })
+    const diagnostics = await run(root)
+    expect(summary(root, diagnostics)).toEqual([
+      "error folder-too-many-files src/grown",
+      "error folder-too-many-files src/old",
+    ])
+    expect(diagnostics[0]?.details).toEqual(["It was allowed up to 16 files and has grown past that (reason: commands)"])
+    expect(diagnostics[0]?.suggestion).toContain('"maxFiles": 17')
+    expect(diagnostics[1]?.details?.[0]).toContain("has no maxFiles")
   })
 
   it("shows the folder hint only where a file directly in it is being changed", async () => {

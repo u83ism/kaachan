@@ -39,8 +39,26 @@ describe("resolveDomainThresholds", () => {
 
 describe("parseStructureExceptions", () => {
   it("reads folders with normalized paths", () => {
-    const result = parseStructureExceptions(`{ "folders": { "src\\\\game\\\\": "entry points", "./src/ui": "screens" } }`)
-    expect(result).toEqual({ ok: true, value: { folders: { "src/game": "entry points", "src/ui": "screens" } } })
+    const result = parseStructureExceptions(
+      `{ "folders": { "src\\\\game\\\\": { "maxFiles": 18, "reason": "entry points" }, "./src/ui": { "//": "note", "maxFiles": 20, "reason": "screens" } } }`,
+    )
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        folders: {
+          "src/game": { maxFiles: 18, reason: "entry points" },
+          "src/ui": { maxFiles: 20, reason: "screens" },
+        },
+      },
+    })
+  })
+
+  it("reads an entry without maxFiles, for the rule to report", () => {
+    const result = parseStructureExceptions(`{ "folders": { "src/a": "old format", "src/b": { "reason": "no max" } } }`)
+    expect(result).toEqual({
+      ok: true,
+      value: { folders: { "src/a": { reason: "old format" }, "src/b": { reason: "no max" } } },
+    })
   })
 
   it("allows a note under the \"//\" key", () => {
@@ -48,7 +66,12 @@ describe("parseStructureExceptions", () => {
     expect(parseKaachanConfig(`{ "//": "note" }`).ok).toBe(true)
   })
 
-  it("rejects unknown keys and non-string reasons", () => {
+  it("rejects unknown keys, non-string reasons and invalid maxFiles", () => {
+    const parseEntry = (entry: string): boolean => parseStructureExceptions(`{ "folders": { "src/game": ${entry} } }`).ok
+    expect(parseEntry(`{ "maxFiles": 18 }`)).toBe(false)
+    expect(parseEntry(`{ "maxFiles": "18", "reason": "x" }`)).toBe(false)
+    expect(parseEntry(`{ "maxFiles": 0, "reason": "x" }`)).toBe(false)
+    expect(parseEntry(`{ "max": 18, "reason": "x" }`)).toBe(false)
     expect(parseStructureExceptions(`{ "files": {} }`).ok).toBe(false)
     expect(parseStructureExceptions(`{ "folders": { "src/game": true } }`).ok).toBe(false)
   })

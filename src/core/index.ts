@@ -21,6 +21,7 @@ export type {
   LayerFiles,
   FatThresholds,
   DomainThresholds,
+  FolderException,
   StructureExceptions,
   KaachanConfig,
   AnalysisResult,

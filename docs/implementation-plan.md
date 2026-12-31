@@ -928,7 +928,7 @@ Follows the theory repository's `b7a4a72` (2026-12-17, published as shared packa
 - **Reasoned exceptions** (decided 2026-12-17): a file is allowed by `kaachan-allow file-too-large: <reason>` in its leading comments (`src/analysis/allow-comment.ts`), which also silences the guideline hint. A folder is allowed by `kaachan-exceptions.json` (`{ "folders": { "src/game": "<reason>" } }`, `src/core/structure-exceptions.ts`), read by `analyze` into `RuleContext.structureExceptions`; an invalid file fails the analysis. An empty reason allows nothing and the finding says so in `details`. A `"//"` key is allowed in both JSON files as a note
 - **Changed files only** (decided 2026-12-17): `KaachanConfig.changedFiles` limits the two hints. The CLI fills it from `git diff --name-only --relative HEAD` and `git ls-files --others --exclude-standard` (`src/cli/changed-files.ts`); outside a git work tree it stays undefined and the hints are shown everywhere. `--all-hints` skips git
 - **Checked against emoji-rogue** (`scripts/check-structure.ts`, thresholds 150/200 and 10/15 set in `kaachan.config.json`, its exceptions converted to the new formats): the same 59 hints with all hints shown, the same 64 findings (4 files and 1 folder over the limit) with the exceptions removed, and the same 5 hints with changed files in a git work tree. Its audit drift hint (lines changed since the last structure audit) is not part of Phase 40: the theory moved the audit trigger to "before a release"
-- Not done: the growth of an allowed file after it was allowed (「ドメイン整理 設計方針」 7, unverified there)
+- The growth of an allowed file after it was allowed was left open here; see Phase 44, which also changes the exception formats above
 
 ### Phase 41 — Rule modules split into layer folders ✅
 
@@ -961,6 +961,11 @@ Follows the theory repository's decisions of 2026-12-19 on the goods-rader feedb
 From issues #3 and #1:
 
 - **Line count**: a file that ends with a newline was counted one line too long, so a file of exactly `fileMaxLines` lines was an error. `countLines` leaves the last newline out, and `measureFile` uses it too, so every line count (the Fat rules, `app-route-size`, the App and shared layers, `domain-folder-thin`) follows `wc -l`. The limits loosen by one line for such files; `domain-folder-thin` can newly hint at a domain just above 50 lines
+- **Size of an exception** (breaking): an exception records how far it may grow, `kaachan-allow file-too-large max=<lines>: <reason>` and `{ "folders": { "src/game": { "maxFiles": <files>, "reason": "<reason>" } } }`. Past it, the original finding is reported again. The number is the size a human allows, so Kaachan adds no margin of its own
+- **Without a size**: an exception in the 0.1.0 format allows nothing, as with an empty reason: an optional size would leave the same hole. The folder's string form is still parsed and reported per folder, because a parse error would hide every other finding
+- The suggested `max` for a file without the comment is one more than its current lines, because the comment adds a line
+- Not verified yet: whether the recorded size keeps exceptions from growing in practice
+- Not done: showing the exceptions in effect and reporting the ones no longer needed (issue #2; it needs a new rule in `RULE_CATALOG`)
 
 ---
 

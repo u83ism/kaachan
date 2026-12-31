@@ -6,6 +6,7 @@ import { countLines } from "../../analysis/line-counter.js"
 import { isTestFileName, listSourceFolders, type SourceFolder } from "../../analysis/source-folders.js"
 import { normalizeFolderKey, STRUCTURE_EXCEPTIONS_FILE } from "../../core/structure-exceptions.js"
 import { DEFAULT_DOMAIN_THRESHOLDS, type DomainThresholds } from "../../types/config.js"
+import type { FolderException } from "../../types/exceptions.js"
 import type { Finding } from "../../types/diagnostic.js"
 import type { Rule, RuleContext } from "../../types/rule.js"
 
@@ -39,10 +40,38 @@ const changedFilter = (changedFiles: readonly string[] | undefined) => {
   }
 }
 
-const allowComment = `// kaachan-allow ${FILE_ALLOW_RULE}: <reason>`
+const allowComment = (max: number | string): string => `// kaachan-allow ${FILE_ALLOW_RULE} max=${max}: <reason>`
 
-const emptyReasonDetail = (marker: AllowMarker): readonly string[] =>
-  marker.kind === "empty" ? [`The ${allowComment} comment has no reason, so it does not allow the file`] : []
+const RECORD_BY_HUMAN = "Do not write a reason, or record or raise the max, yourself."
+const NO_MAX = "so it does not allow anything. It may have grown since it was allowed: ask the human again"
+
+/** Why the file's marker does not allow it */
+const markerDetails = (marker: AllowMarker): readonly string[] => {
+  switch (marker.kind) {
+    case "none":
+      return []
+    case "no-reason":
+      return [`The kaachan-allow comment has no reason, so it does not allow the file`]
+    case "no-max":
+      return [`The kaachan-allow comment has no max (${allowComment("<lines>")}), ${NO_MAX}`]
+    case "invalid-max":
+      return [`"${marker.text}" in the kaachan-allow comment is not max=<lines>, so it does not allow the file`]
+    case "allowed":
+      return [`It was allowed up to ${marker.max} lines and has grown past that (reason: ${marker.reason})`]
+  }
+}
+
+/** Why the folder's entry does not allow it */
+const folderDetails = (key: string, exception: FolderException | undefined): readonly string[] => {
+  if (exception === undefined) return []
+  const entry = `The entry for "${key}" in ${STRUCTURE_EXCEPTIONS_FILE}`
+  if (exception.reason.trim() === "") return [`${entry} has no reason, so it does not allow the folder`]
+  if (exception.maxFiles === undefined) return [`${entry} has no maxFiles, ${NO_MAX}`]
+  return [`It was allowed up to ${exception.maxFiles} files and has grown past that (reason: ${exception.reason})`]
+}
+
+const isFolderAllowed = (exception: FolderException | undefined, count: number): boolean =>
+  exception?.maxFiles !== undefined && exception.reason.trim() !== "" && count <= exception.maxFiles
 
 const checkFile = (
   filePath: string,
@@ -53,17 +82,19 @@ const checkFile = (
   const lineCount = countLines(text)
   if (lineCount <= thresholds.fileHintLines) return []
   const marker = findAllowMarker(text, FILE_ALLOW_RULE)
-  if (marker.kind === "reason") return []
+  if (marker.kind === "allowed" && lineCount <= marker.max) return []
+  // A comment still to be written adds a line of its own
+  const maxToRecord = marker.kind === "none" ? lineCount + 1 : lineCount
   if (lineCount > thresholds.fileMaxLines) {
     return [
       {
         ruleId: "file-too-large",
         message: `File has ${lineCount} lines (limit ${thresholds.fileMaxLines})`,
         location: { filePath },
-        details: emptyReasonDetail(marker),
+        details: markerDetails(marker),
         suggestion:
           "Propose a split by responsibility (candidate groups, their names, and keeping it as is) and wait for a human to decide. " +
-          `If the human decides to keep it, record their reason in the file's leading comment: ${allowComment}. Do not write a reason yourself.`,
+          `If the human decides to keep it, record their reason and the size they allow in the file's leading comment: ${allowComment(maxToRecord)}. ${RECORD_BY_HUMAN}`,
       },
     ]
   }
@@ -73,6 +104,7 @@ const checkFile = (
           ruleId: "file-size-hint",
           message: `File has ${lineCount} lines (guideline ${thresholds.fileHintLines}, limit ${thresholds.fileMaxLines})`,
           location: { filePath },
+          details: markerDetails(marker),
           suggestion: "Consider splitting it by responsibility while it is still easy, before the limit forces it.",
         },
       ]
@@ -87,21 +119,20 @@ const checkFolder = (
   showHint: boolean,
 ): readonly Finding<Id>[] => {
   const key = normalizeFolderKey(relative(context.rootDir, folder.absolutePath))
-  const reason = context.structureExceptions.folders[key]
-  if (reason !== undefined && reason.trim() !== "") return []
-  const emptyReason =
-    reason !== undefined ? [`The entry for "${key}" in ${STRUCTURE_EXCEPTIONS_FILE} has no reason, so it does not allow the folder`] : []
+  const exception = context.structureExceptions.folders[key]
+  if (isFolderAllowed(exception, count)) return []
+  const details = folderDetails(key, exception)
   if (count > thresholds.folderMaxFiles) {
     return [
       {
         ruleId: "folder-too-many-files",
         message: `Folder has ${count} source files, tests excluded (limit ${thresholds.folderMaxFiles})`,
         location: { filePath: folder.absolutePath },
-        details: emptyReason,
+        details,
         suggestion:
           "Propose splitting it into folders by concern (candidate groups, their names, and keeping it as is) and wait for a human to decide. " +
           "Do not put a new file in another folder to get around the limit. " +
-          `If the human decides to keep it, record their reason in ${STRUCTURE_EXCEPTIONS_FILE}: { "folders": { "${key}": "<reason>" } }. Do not write a reason yourself.`,
+          `If the human decides to keep it, record their reason and the size they allow in ${STRUCTURE_EXCEPTIONS_FILE}: { "folders": { "${key}": { "maxFiles": ${count}, "reason": "<reason>" } } }. ${RECORD_BY_HUMAN}`,
       },
     ]
   }
@@ -111,6 +142,7 @@ const checkFolder = (
           ruleId: "folder-size-hint",
           message: `Folder has ${count} source files, tests excluded (guideline ${thresholds.folderHintFiles}, limit ${thresholds.folderMaxFiles})`,
           location: { filePath: folder.absolutePath },
+          details,
           suggestion: "Consider grouping the files into folders by concern while it is still easy.",
         },
       ]

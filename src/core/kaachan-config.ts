@@ -1,7 +1,7 @@
 import { join } from "node:path"
 import type { DomainThresholds } from "../types/config.js"
 import type { Result } from "../types/index.js"
-import { isJsonObject, parseJsonObject, readOptionalText, unknownKeys, type JsonObject } from "./json-file.js"
+import { isJsonObject, isPositiveInteger, parseJsonObject, readOptionalText, unknownKeys, type JsonObject } from "./json-file.js"
 
 export const KAACHAN_CONFIG_FILE = "kaachan.config.json"
 
@@ -19,9 +19,6 @@ const THRESHOLD_KEYS: readonly (keyof DomainThresholds)[] = [
 
 const isThresholdKey = (key: string): key is keyof DomainThresholds =>
   (THRESHOLD_KEYS as readonly string[]).includes(key)
-
-const isPositiveInteger = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value) && value > 0
 
 const parseThresholds = (value: unknown): Result<Partial<DomainThresholds>> => {
   if (value === undefined) return { ok: true, value: {} }

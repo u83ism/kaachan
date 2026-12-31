@@ -82,12 +82,16 @@ The thresholds can be changed in `kaachan.config.json` in the project root (ever
 { "thresholds": { "fileHintLines": 150, "fileMaxLines": 200, "folderHintFiles": 10, "folderMaxFiles": 15 } }
 ```
 
-A file or folder may stay over the limit only with a reason a human approved. The AI must not write the reason itself: it proposes a split and keeping it as is, and the human decides.
+A file or folder may stay over the limit only with a reason and a size a human approved. The AI must not write the reason, or record or raise the size, itself: it proposes a split and keeping it as is, and the human decides.
 
-- A file: a comment in the file's leading comments (before the first statement): `// kaachan-allow file-too-large: <reason>`. It allows the guideline hint as well
-- A folder: `kaachan-exceptions.json` in the project root, with the folder path relative to the root: `{ "folders": { "src/game": "<reason>" } }`
+- A file: a comment in the file's leading comments (before the first statement): `// kaachan-allow file-too-large max=320: <reason>`. `max` is in lines, the comment itself included. It allows the guideline hint as well
+- A folder: `kaachan-exceptions.json` in the project root, with the folder path relative to the root: `{ "folders": { "src/game": { "maxFiles": 18, "reason": "<reason>" } } }`
 
-An empty reason allows nothing. Both JSON files may hold a note under the `"//"` key.
+`max` / `maxFiles` is how far the human allows it to grow, not a guideline: one line or file over it, and the original finding is reported again. For some room to grow, the human records a larger number.
+
+An exception with an empty reason or without a size allows nothing. The 0.1.0 formats had no size (`// kaachan-allow file-too-large: <reason>` and `"src/game": "<reason>"`), so they are reported until a human decides the size; it may have grown since it was allowed.
+
+Both JSON files may hold a note under the `"//"` key.
 
 ### Exit Codes
 
