@@ -101,12 +101,21 @@ describe("structure-size — files", () => {
     expect(summary(root, await run(root))).toEqual(["error file-too-large src/view.tsx"])
   })
 
-  it("allows a file whose leading comment records a reason, hint included", async () => {
+  it("allows a file over the limit whose leading comment records a reason and a max", async () => {
     const root = makeProject({
       "src/a.ts": lines(400, "// kaachan-allow file-too-large max=400: the event table stays in one place"),
-      "src/b.ts": lines(250, "/* kaachan-allow file-too-large max=250: generated table */"),
+      "src/b.ts": lines(301, "/* kaachan-allow file-too-large max=301: generated table */"),
     })
     expect(await run(root)).toEqual([])
+  })
+
+  it("keeps the guideline hint of a file or folder within its limit, exception or not", async () => {
+    const root = makeProject({
+      "src/a.ts": lines(250, "// kaachan-allow file-too-large max=400: event table"),
+      ...manyFiles("src/some", 11),
+      "kaachan-exceptions.json": JSON.stringify({ folders: { "src/some": { maxFiles: 20, reason: "commands" } } }),
+    })
+    expect(summary(root, await run(root))).toEqual(["hint file-size-hint src/a.ts", "hint folder-size-hint src/some"])
   })
 
   it("reports an allowed file again when it grows past its max", async () => {

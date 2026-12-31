@@ -1,4 +1,5 @@
 import type { AnalysisResult } from "../../types/config.js"
+import type { ExceptionInEffect } from "../../types/exceptions.js"
 
 const NOT_DETECTED = "No Slime Architecture level detected"
 
@@ -33,9 +34,33 @@ export const formatLevel = (result: AnalysisResult): string => {
   return lines.join("\n")
 }
 
+const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? "" : "s"}`
+
+/** e.g. `4 exceptions: 2 files, 2 folders. Run with --exceptions to list them`; undefined without exceptions */
+const exceptionSummary = (exceptions: readonly ExceptionInEffect[]): string | undefined => {
+  if (exceptions.length === 0) return undefined
+  const kinds = (["file", "folder"] as const)
+    .map((kind) => ({ kind, count: exceptions.filter((e) => e.kind === kind).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ kind, count }) => plural(count, kind))
+  return `${plural(exceptions.length, "exception")}: ${kinds.join(", ")}. Run with --exceptions to list them`
+}
+
+export const formatExceptions = ({ exceptions }: AnalysisResult): string =>
+  exceptions.length === 0
+    ? "No exceptions in effect."
+    : [
+        `${plural(exceptions.length, "exception")} in effect:`,
+        ...exceptions.flatMap((e) => [
+          `  ${e.path} (${e.kind}): ${e.size} ${e.kind === "file" ? "lines" : "source files"}, allowed up to ${e.max}`,
+          `    ${e.reason}`,
+        ]),
+      ].join("\n")
+
 export const formatDiagnostics = (result: AnalysisResult): string => {
+  const exceptions = exceptionSummary(result.exceptions)
   if (result.diagnostics.length === 0) {
-    return `${levelLabel(result)} — No issues found.`
+    return `${levelLabel(result)} — No issues found.${exceptions === undefined ? "" : ` (${exceptions})`}`
   }
 
   const lines: string[] = [levelLabel(result)]
@@ -54,6 +79,8 @@ export const formatDiagnostics = (result: AnalysisResult): string => {
       lines.push(`  → ${d.suggestion}`)
     }
   }
+
+  if (exceptions !== undefined) lines.push("", exceptions)
 
   return lines.join("\n")
 }

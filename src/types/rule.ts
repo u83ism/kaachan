@@ -4,6 +4,7 @@ import type { Finding } from "./diagnostic.js"
 import type { ProjectSnapshot, SlimeConfig } from "./analysis.js"
 import type { KaachanConfig } from "./config.js"
 import type { StructureExceptions } from "./exceptions.js"
+import type { StructureSizes } from "./structure.js"
 
 export interface RuleContext {
   readonly rootDir: string
@@ -12,6 +13,7 @@ export interface RuleContext {
   readonly snapshot: ProjectSnapshot
   readonly slimeConfig: SlimeConfig
   readonly structureExceptions: StructureExceptions
+  readonly structureSizes: StructureSizes
   readonly config: KaachanConfig
   readonly morphProject: Project
   /** YYYY-MM-DD */

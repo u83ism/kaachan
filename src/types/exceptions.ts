@@ -11,3 +11,15 @@ export interface StructureExceptions {
   /** Folder path relative to the project root, `/`-separated (e.g. `src/game`) → exception */
   readonly folders: Readonly<Record<string, FolderException>>
 }
+
+/** An exception that allows a file or folder over its limit right now */
+export interface ExceptionInEffect {
+  readonly kind: "file" | "folder"
+  /** Relative to the project root, `/`-separated */
+  readonly path: string
+  /** Lines of the file, or source files in the folder */
+  readonly size: number
+  /** The size the human allowed */
+  readonly max: number
+  readonly reason: string
+}

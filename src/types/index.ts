@@ -19,5 +19,6 @@ export type {
   DetectedAnalysisResult,
 } from "./config.js"
 export { isLevelDetected, DEFAULT_DOMAIN_THRESHOLDS } from "./config.js"
-export type { FolderException, StructureExceptions } from "./exceptions.js"
+export type { ExceptionInEffect, FolderException, StructureExceptions } from "./exceptions.js"
+export type { FileSize, FolderSize, StructureSizes } from "./structure.js"
 export type { RuleContext, Rule, RuleResult } from "./rule.js"

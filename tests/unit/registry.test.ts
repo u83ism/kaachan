@@ -44,6 +44,7 @@ describe("runRules", () => {
     snapshot: {} as ProjectSnapshot,
     slimeConfig: { kind: "missing" },
     structureExceptions: { folders: {} },
+    structureSizes: [],
     config: {
       rootDir: "/project",
       disabledRules,

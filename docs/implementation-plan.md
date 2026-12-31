@@ -187,6 +187,7 @@ When `parse/` folder exists: each file exceeding `errorLogicFolderLines` (300) �
 npx kaachan               # analyze current directory
 npx kaachan ./src         # analyze specific path
 npx kaachan --level       # show detected level + evidence only
+npx kaachan --exceptions  # list the exceptions in effect
 npx kaachan --format json # machine-readable output
 npx kaachan --disable-rule fat-workflow  # skip a specific rule
 npx kaachan --enable-rule defer-suggestion  # report an opt-in rule
@@ -965,7 +966,14 @@ From issues #3 and #1:
 - **Without a size**: an exception in the 0.1.0 format allows nothing, as with an empty reason: an optional size would leave the same hole. The folder's string form is still parsed and reported per folder, because a parse error would hide every other finding
 - The suggested `max` for a file without the comment is one more than its current lines, because the comment adds a line
 - Not verified yet: whether the recorded size keeps exceptions from growing in practice
-- Not done: showing the exceptions in effect and reporting the ones no longer needed (issue #2; it needs a new rule in `RULE_CATALOG`)
+
+### Phase 45 — Exceptions in sight ✅
+
+From issue #2:
+
+- **Count and list**: `AnalysisResult.exceptions` holds the exceptions in effect: valid, over the limit and within the recorded size. The report ends with their count and `--exceptions` lists them. An exception that allows nothing is not counted, because its finding is reported
+- **Guideline hints**: an exception only allows going over the limit. It no longer silences `file-size-hint` / `folder-size-hint` (this changes Phase 40), so an exception within the limit has no effect at all
+- The sizes are measured once per run (`measureStructure` in `src/analysis/structure-sizes.ts`) into `RuleContext.structureSizes`
 
 ---
 

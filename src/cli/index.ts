@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { resolve, dirname, join } from "node:path"
 import { analyze } from "../core/analyzer.js"
-import { formatLevel, formatDiagnostics } from "./formatters/console.js"
+import { formatLevel, formatDiagnostics, formatExceptions } from "./formatters/console.js"
 import { TARGET_IDS, loadRulesTemplate, renderRulesFile, selectTargets } from "./export-rules.js"
 import { DEFAULT_DOMAIN_THRESHOLDS, isLevelDetected } from "../types/config.js"
 import { readKaachanConfig, resolveDomainThresholds } from "../core/kaachan-config.js"
@@ -36,6 +36,7 @@ program
 program.argument("[path]", "Path to analyze (defaults to current directory)", ".")
 
 program.option("--level", "Show detected architecture level and evidence only")
+program.option("--exceptions", "List the files and folders allowed over their size limit, with the reasons, only")
 program.option("--disable-rule <ruleId>", "Disable a specific rule")
 program.option("--enable-rule <ruleId>", "Enable an opt-in rule (e.g. defer-suggestion)")
 program.option(
@@ -43,7 +44,7 @@ program.option(
   "Show the guideline hints (file-size-hint, folder-size-hint) for every file, not only the files being changed",
 )
 
-type MainOptions = { level?: boolean; disableRule?: string; enableRule?: string; allHints?: boolean }
+type MainOptions = { level?: boolean; exceptions?: boolean; disableRule?: string; enableRule?: string; allHints?: boolean }
 
 /** The domain axis thresholds: the defaults, overridden by kaachan.config.json in the project root */
 const loadDomainThresholds = (rootDir: string): DomainThresholds => {
@@ -79,6 +80,11 @@ program.action(async (pathArg: string, options: MainOptions) => {
 
   if (options.level === true) {
     console.log(formatLevel(result.value))
+    return
+  }
+
+  if (options.exceptions === true) {
+    console.log(formatExceptions(result.value))
     return
   }
 

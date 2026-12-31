@@ -51,6 +51,7 @@ To try an unreleased Kaachan, install it from a local clone instead (`npm i -D .
 npx kaachan               # analyze current directory
 npx kaachan ./src         # analyze specific path
 npx kaachan --level       # show detected architecture level and evidence only
+npx kaachan --exceptions  # list the files and folders allowed over their size limit, with the reasons
 npx kaachan --disable-rule parse-db-import  # skip a catalog rule (or a whole module, e.g. fat-workflow)
 npx kaachan --enable-rule defer-suggestion  # report an opt-in rule (off by default)
 npx kaachan --all-hints   # show the file/folder size guideline hints everywhere, not only for the files being changed
@@ -84,12 +85,14 @@ The thresholds can be changed in `kaachan.config.json` in the project root (ever
 
 A file or folder may stay over the limit only with a reason and a size a human approved. The AI must not write the reason, or record or raise the size, itself: it proposes a split and keeping it as is, and the human decides.
 
-- A file: a comment in the file's leading comments (before the first statement): `// kaachan-allow file-too-large max=320: <reason>`. `max` is in lines, the comment itself included. It allows the guideline hint as well
+- A file: a comment in the file's leading comments (before the first statement): `// kaachan-allow file-too-large max=320: <reason>`. `max` is in lines, the comment itself included.
 - A folder: `kaachan-exceptions.json` in the project root, with the folder path relative to the root: `{ "folders": { "src/game": { "maxFiles": 18, "reason": "<reason>" } } }`
 
 `max` / `maxFiles` is how far the human allows it to grow, not a guideline: one line or file over it, and the original finding is reported again. For some room to grow, the human records a larger number.
 
 An exception with an empty reason or without a size allows nothing. The 0.1.0 formats had no size (`// kaachan-allow file-too-large: <reason>` and `"src/game": "<reason>"`), so they are reported until a human decides the size; it may have grown since it was allowed.
+
+An exception only allows going over the limit; the guideline hints are shown regardless. When exceptions are in effect, the report ends with their count, and `--exceptions` lists them with the current size, the allowed size and the reason.
 
 Both JSON files may hold a note under the `"//"` key.
 

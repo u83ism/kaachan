@@ -106,6 +106,65 @@ describe("CLI — diagnostic output", () => {
   })
 })
 
+describe("CLI — exceptions", () => {
+  const body = (n: number): string => "export {}\n".repeat(n)
+
+  const withProject = (files: Readonly<Record<string, string>>, check: (root: string) => void): void => {
+    const root = mkdtempSync(join(tmpdir(), "kaachan-exceptions-"))
+    try {
+      for (const [path, content] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, path)), { recursive: true })
+        writeFileSync(join(root, path), content, "utf8")
+      }
+      check(root)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+
+  const allowed: Readonly<Record<string, string>> = {
+    "src/table.ts": `// kaachan-allow file-too-large max=350: event table\n${body(310)}`,
+    ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`src/game/f${i}.ts`, body(1)])),
+    "kaachan-exceptions.json": JSON.stringify({ folders: { "src/game": { maxFiles: 18, reason: "one per command" } } }),
+  }
+
+  it("shows the count next to 'No issues found' and lists them with --exceptions", () => {
+    withProject(allowed, (root) => {
+      const report = runCli([root])
+      expect(report.exitCode).toBe(0)
+      expect(report.stdout).toContain(
+        "No issues found. (2 exceptions: 1 file, 1 folder. Run with --exceptions to list them)",
+      )
+      const list = runCli([root, "--exceptions"])
+      expect(list.exitCode).toBe(0)
+      expect(list.stdout.trimEnd().split("\n")).toEqual([
+        "2 exceptions in effect:",
+        "  src/table.ts (file): 311 lines, allowed up to 350",
+        "    event table",
+        "  src/game (folder): 16 source files, allowed up to 18",
+        "    one per command",
+      ])
+    })
+  })
+
+  it("shows the count next to findings, without the exceptions that allow nothing", () => {
+    const grown = `// kaachan-allow file-too-large max=305: event table\n${body(310)}`
+    withProject({ ...allowed, "src/grown.ts": grown }, (root) => {
+      const { stdout, exitCode } = runCli([root])
+      expect(exitCode).toBe(1)
+      expect(stdout).toContain("[file-too-large]")
+      expect(stdout).toContain("2 exceptions: 1 file, 1 folder.")
+    })
+  })
+
+  it("says so when no exception is in effect", () => {
+    withProject({ "src/a.ts": body(1) }, (root) => {
+      expect(runCli([root]).stdout).not.toContain("exception")
+      expect(runCli([root, "--exceptions"]).stdout).toContain("No exceptions in effect.")
+    })
+  })
+})
+
 describe("CLI — --disable-rule flag", () => {
   it("suppresses a single catalog rule ID", () => {
     const { stdout } = runCli([

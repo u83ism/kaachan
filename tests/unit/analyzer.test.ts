@@ -101,6 +101,7 @@ describe("formatLevel", () => {
       levelEvidence: [],
       missingForNext: ["domains/<name>/"],
       diagnostics: [],
+      exceptions: [],
     })
     expect(output).toContain("No Slime Architecture level detected")
     expect(output).toContain("Missing for Lv6:")

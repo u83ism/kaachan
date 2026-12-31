@@ -1,5 +1,6 @@
 import type { ArchitectureLevel } from "../level/types.js"
 import type { Diagnostic } from "./diagnostic.js"
+import type { ExceptionInEffect } from "./exceptions.js"
 
 export interface FatThresholds {
   readonly hintLines: number
@@ -53,6 +54,8 @@ export interface AnalysisResult {
   readonly nextLevel: ArchitectureLevel | null
   readonly missingForNext: readonly string[]
   readonly diagnostics: readonly Diagnostic[]
+  /** The exceptions that allow a file or folder over its limit right now */
+  readonly exceptions: readonly ExceptionInEffect[]
 }
 
 export type DetectedAnalysisResult = AnalysisResult & { readonly level: ArchitectureLevel }
