@@ -9,12 +9,18 @@ import type { Project } from "ts-morph"
 /** Catalog rules no module reports yet. Remove an ID here when its rule is implemented */
 const NOT_YET_IMPLEMENTED: readonly string[] = []
 
+/**
+ * Rules whose module is ready but which the installed shared package does not have yet; their findings are dropped.
+ * Remove an ID here when the package that has it is installed
+ */
+const NOT_YET_IN_CATALOG: readonly string[] = ["unused-exception"]
+
 const reportedIds = BUILT_IN_RULES.flatMap((r) => r.ruleIds)
 
 describe("BUILT_IN_RULES and RULE_CATALOG", () => {
-  it("reports only rule IDs that exist in the catalog", () => {
+  it("reports only rule IDs that exist in the catalog, except the ones not published yet", () => {
     const unknown = reportedIds.filter((id) => getRuleDefinition(id) === undefined)
-    expect(unknown).toEqual([])
+    expect(unknown).toEqual(NOT_YET_IN_CATALOG)
   })
 
   it("assigns each catalog rule to at most one module", () => {

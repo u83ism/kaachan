@@ -975,6 +975,17 @@ From issue #2:
 - **Guideline hints**: an exception only allows going over the limit. It no longer silences `file-size-hint` / `folder-size-hint` (this changes Phase 40), so an exception within the limit has no effect at all
 - The sizes are measured once per run (`measureStructure` in `src/analysis/structure-sizes.ts`) into `RuleContext.structureSizes`
 
+### Phase 46 — Exceptions no longer needed 🚧
+
+From issue #2. The module `unused-exceptions` (`src/rules/implementations/unused-exception.ts`) reports `unused-exception` (error, domain axis) for:
+
+- a `kaachan-allow file-too-large` comment in a file within the limit, in a test file, or in a layer file with its own size check
+- a `kaachan-exceptions.json` entry for a folder that is within the limit, does not exist, or is not a source folder Kaachan checks
+
+It is an error although it breaks nothing by itself: deleting the exception fixes it without a design decision, and one left in place would later allow the file for an old reason. A file or folder over the limit is left to `file-too-large` / `folder-too-many-files`.
+
+**Not active yet**: `unused-exception` is not in the published `@u83ism/architecture-rules` 0.2.0, so the runner drops its findings. To activate it, publish the shared package with the rule (0.3.0), update the dependency, empty `NOT_YET_IN_CATALOG` in `tests/unit/registry.test.ts`, and add the rule to README.md and `docs/kaachan-design.md`
+
 ---
 
 ## Rule Activation Summary
